@@ -113,6 +113,11 @@ def open_browser(local_ip):
 def main():
     """启动完整的 Web 应用（后端 + 前端）"""
 
+    reload_enabled = ("--reload" in sys.argv) or (
+        os.getenv("INSIGHT_EYE_RELOAD", "").strip().lower() in ("1", "true", "yes", "on")
+    )
+    no_frontend = "--no-frontend" in sys.argv
+
     # 0. 配置日志持久化
     from insight_aitest.platform.logging_config import get_log_dir, setup_logging
 
@@ -123,19 +128,22 @@ def main():
     # 获取本机 IP 地址
     local_ip = get_local_ip()
 
-    # 在后台线程中启动前端
-    frontend_thread = threading.Thread(target=start_frontend, daemon=True)
-    frontend_thread.start()
+    # 在后台线程中启动前端（传 --no-frontend 时跳过，便于单独重启后端）
+    if not no_frontend:
+        frontend_thread = threading.Thread(target=start_frontend, daemon=True)
+        frontend_thread.start()
 
     # 取消自动打开浏览器；仅当显式传入 --open / --open-browser 参数时才打开浏览器
     if "--open" in sys.argv or "--open-browser" in sys.argv:
         browser_thread = threading.Thread(target=open_browser, args=(local_ip,), daemon=True)
         browser_thread.start()
 
-    # 动态导入平台内核装配的应用
-    from insight_aitest.platform.kernel import build_app
+    # 非 reload 模式在当前进程直接装配应用；reload 模式交由 uvicorn 子进程通过 factory 加载
+    app = None
+    if not reload_enabled:
+        from insight_aitest.platform.kernel import build_app
 
-    app = build_app()
+        app = build_app()
 
     banner = f"""
 ╔════════════════════════════════════════════════════════════╗
@@ -166,7 +174,21 @@ def main():
     print(banner)
 
     try:
-        uvicorn.run(app, host="0.0.0.0", port=8001, log_level="info", log_config=log_config)
+        if reload_enabled:
+            print("[热重载模式] 已开启，监听 insight_aitest/ 后端文件变更自动重启...")
+            uvicorn.run(
+                "insight_aitest.platform.kernel:build_app",
+                factory=True,
+                host="0.0.0.0",
+                port=8001,
+                reload=True,
+                reload_dirs=[os.path.join(project_root, "insight_aitest")],
+                reload_excludes=["shell-frontend/*"],
+                log_level="info",
+                log_config=log_config,
+            )
+        else:
+            uvicorn.run(app, host="0.0.0.0", port=8001, log_level="info", log_config=log_config)
     except KeyboardInterrupt:
         print("\n\nStopping Insight-AITest...")
         sys.exit(0)
