@@ -138,31 +138,9 @@ class JMeterCliEngine:
         self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] 启动命令行调度: {cmd_display}")
         logger.info(f"启动 JMeter CLI 调度: {cmd_display}")
 
-        self._proc = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
+        returncode = await self._spawn_and_wait(cmd)
 
-        async def read_stream(stream: Optional[asyncio.StreamReader], is_err: bool = False):
-            if not stream:
-                return
-            while True:
-                line_bytes = await stream.readline()
-                if not line_bytes:
-                    break
-                line_str = line_bytes.decode(errors="replace").rstrip()
-                if line_str:
-                    prefix = "[STDERR] " if is_err else ""
-                    self._emit_log(f"{prefix}{line_str}")
-
-        await asyncio.gather(
-            read_stream(self._proc.stdout, False),
-            read_stream(self._proc.stderr, True),
-        )
-        await self._proc.wait()
-
-        self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] JMeter 执行结束，退出码: {self._proc.returncode}")
+        self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] JMeter 执行结束，退出码: {returncode}")
 
         if self._stopped:
             self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] ⚠️ 测试已被用户手动停止")
@@ -191,8 +169,8 @@ class JMeterCliEngine:
                 pass
             return report
 
-        if self._proc.returncode != 0 and not os.path.exists(jtl_file):
-            err_msg = f"JMeter 执行失败退出 ({self._proc.returncode})"
+        if returncode != 0 and not os.path.exists(jtl_file):
+            err_msg = f"JMeter 执行失败退出 ({returncode})"
             self._emit_log(f"[ERROR] {err_msg}")
             raise RuntimeError(err_msg)
 
@@ -206,6 +184,83 @@ class JMeterCliEngine:
         except Exception:
             pass
         return report
+
+    async def _spawn_and_wait(self, cmd: list[str]) -> int:
+        """启动 JMeter 进程并流式回传输出，返回退出码。
+
+        兼容不支持 asyncio 子进程的事件循环：Windows 下 uvicorn 以
+        ``--reload`` / ``--workers`` 启动时使用 SelectorEventLoop，其
+        ``create_subprocess_exec`` 会抛出无消息的 NotImplementedError，
+        此时自动回退到线程 + subprocess.Popen。
+        """
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+        except NotImplementedError:
+            return await self._spawn_and_wait_in_thread(cmd)
+
+        self._proc = proc
+
+        async def read_stream(stream: Optional[asyncio.StreamReader], is_err: bool = False):
+            if not stream:
+                return
+            while True:
+                line_bytes = await stream.readline()
+                if not line_bytes:
+                    break
+                line_str = line_bytes.decode(errors="replace").rstrip()
+                if line_str:
+                    prefix = "[STDERR] " if is_err else ""
+                    self._emit_log(f"{prefix}{line_str}")
+
+        await asyncio.gather(
+            read_stream(proc.stdout, False),
+            read_stream(proc.stderr, True),
+        )
+        await proc.wait()
+        return proc.returncode
+
+    async def _spawn_and_wait_in_thread(self, cmd: list[str]) -> int:
+        """在没有 asyncio 子进程能力的事件循环下，用线程 + Popen 执行 JMeter。"""
+        from datetime import datetime
+
+        loop = asyncio.get_running_loop()
+        self._emit_log(
+            f"[{datetime.now().strftime('%H:%M:%S')}] ⚠️ 当前事件循环不支持 asyncio 子进程"
+            "（Windows 下 uvicorn --reload/--workers 使用 SelectorEventLoop），"
+            "已自动切换为线程模式启动 JMeter"
+        )
+
+        def _worker() -> int:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                bufsize=1,
+            )
+            self._proc = proc
+            try:
+                if proc.stdout is not None:
+                    for raw_line in proc.stdout:
+                        line = raw_line.rstrip()
+                        if line:
+                            loop.call_soon_threadsafe(self._emit_log, line)
+            finally:
+                try:
+                    if proc.stdout is not None:
+                        proc.stdout.close()
+                except Exception:
+                    pass
+                proc.wait()
+            return proc.returncode
+
+        return await asyncio.to_thread(_worker)
 
     def _parse_jtl(self, jtl_file: str) -> dict[str, Any]:
         """解析 JTL (CSV 格式) 得到统计指标、分组聚合与明细样本。"""
