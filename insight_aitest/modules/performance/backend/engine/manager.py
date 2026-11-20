@@ -182,20 +182,21 @@ class TaskExecutorManager:
                 except Exception:
                     pass
         except Exception as exc:
-            logger.exception(f"执行脚本异常 script={script_id} run={run_id}: {exc}")
-            self._emit_log(run_id, f"[ERROR] 执行异常退出: {exc}")
+            err_text = str(exc) or exc.__class__.__name__
+            logger.exception(f"执行脚本异常 script={script_id} run={run_id}: {err_text}")
+            self._emit_log(run_id, f"[ERROR] 执行异常退出: {err_text}")
             console_log_text = "\n".join(self._log_buffers.get(run_id, []))
             perf_db.update_run_metrics(
                 run_id=run_id,
                 status="failed",
-                error_message=str(exc),
+                error_message=err_text,
                 console_output=console_log_text,
                 ended_at=datetime.now(),
             )
             subs = self._subscribers.get(run_id, [])
             for q in subs:
                 try:
-                    q.put_nowait({"type": "done", "status": "failed", "run_id": run_id, "error": str(exc)})
+                    q.put_nowait({"type": "done", "status": "failed", "run_id": run_id, "error": err_text})
                 except Exception:
                     pass
         finally:
@@ -341,13 +342,14 @@ class TaskExecutorManager:
                 except Exception:
                     pass
         except Exception as exc:
-            logger.exception(f"压测任务执行异常 task={task_id} run={run_id}: {exc}")
-            self._emit_log(run_id, f"[ERROR] 执行异常退出: {exc}")
+            err_text = str(exc) or exc.__class__.__name__
+            logger.exception(f"压测任务执行异常 task={task_id} run={run_id}: {err_text}")
+            self._emit_log(run_id, f"[ERROR] 执行异常退出: {err_text}")
             console_log_text = "\n".join(self._log_buffers.get(run_id, []))
             perf_db.update_run_metrics(
                 run_id=run_id,
                 status="failed",
-                error_message=str(exc),
+                error_message=err_text,
                 console_output=console_log_text,
                 ended_at=datetime.now(),
             )
@@ -355,7 +357,7 @@ class TaskExecutorManager:
             subs = self._subscribers.get(run_id, [])
             for q in subs:
                 try:
-                    q.put_nowait({"type": "done", "status": "failed", "run_id": run_id, "error": str(exc)})
+                    q.put_nowait({"type": "done", "status": "failed", "run_id": run_id, "error": err_text})
                 except Exception:
                     pass
         finally:
