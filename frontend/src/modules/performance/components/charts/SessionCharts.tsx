@@ -3,12 +3,12 @@
  * 2×3 网格布局，最多显示 6 个图表
  * 按优先级排序: cpu > fps > memory > network_down > network_up > gpu
  */
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as echarts from 'echarts';
 import { api } from '@/shared/api/api';
 import type { MetricsData } from '@/shared/api/api';
-import { chartColors, getChartNeutral } from '@/shared/theme/chart-tokens';
+import { chartColors, getChartNeutral, getTimeAxisInterval, formatMemoryMb } from '@/shared/theme/chart-tokens';
 import { useIsMobile } from '@/shared/hooks/useIsMobile';
 import { useThemeStore } from '@/shared/store/themeStore';
 
@@ -29,11 +29,11 @@ interface ChartCardConfig {
 
 // 图表配置（颜色用 chartColors 真实 hex，echarts canvas 不支持 CSS variables）
 const CHART_CONFIGS: ChartCardConfig[] = [
-  { metricId: 'cpu_app', title: 'performance.sessionCharts.cpuTitle', color: chartColors.cpu, unit: '%', decimals: 2, yMin: 0, yMax: 100 },
-  { metricId: 'fps', title: 'performance.sessionCharts.fpsTitle', color: chartColors.fps, unit: 'fps', decimals: 1, yMin: 0 },
-  { metricId: 'memory_pss', title: 'performance.sessionCharts.memoryTitle', color: chartColors.memory, unit: 'MB', decimals: 1, yMin: 0 },
-  { metricId: 'network_down_speed', title: 'performance.sessionCharts.networkDownTitle', color: chartColors.networkDown, unit: 'KB/s', decimals: 2, yMin: 0 },
-  { metricId: 'network_up_speed', title: 'performance.sessionCharts.networkUpTitle', color: chartColors.networkUp, unit: 'KB/s', decimals: 2, yMin: 0 },
+  { metricId: 'cpu_app', title: 'sessionCharts.cpuTitle', color: chartColors.cpu, unit: '%', decimals: 2, yMin: 0, yMax: 100 },
+  { metricId: 'fps', title: 'sessionCharts.fpsTitle', color: chartColors.fps, unit: 'fps', decimals: 1, yMin: 0 },
+  { metricId: 'memory_pss', title: 'sessionCharts.memoryTitle', color: chartColors.memory, unit: 'MB', decimals: 1, yMin: 0 },
+  { metricId: 'network_down_speed', title: 'sessionCharts.networkDownTitle', color: chartColors.networkDown, unit: 'KB/s', decimals: 2, yMin: 0 },
+  { metricId: 'network_up_speed', title: 'sessionCharts.networkUpTitle', color: chartColors.networkUp, unit: 'KB/s', decimals: 2, yMin: 0 },
 ];
 
 // 指标优先级顺序（桌面版一致）
@@ -49,6 +49,7 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
   const theme = useThemeStore((s) => s.theme);
   const chartNeutral = getChartNeutral(theme);
   const [metrics, setMetrics] = useState<MetricsData[]>([]);
+  const [sessionMemoryTotalMb, setSessionMemoryTotalMb] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
   // 图表容器引用 - 使用 useRef 而不是 useState
@@ -59,6 +60,7 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
   useEffect(() => {
     if (!sessionId) {
       setMetrics([]);
+      setSessionMemoryTotalMb(null);
       return;
     }
 
@@ -70,6 +72,7 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
           api.getSession(sessionId),
           api.getSessionMetrics(sessionId, 10000)
         ]);
+        setSessionMemoryTotalMb(session.memory_total_mb ?? null);
 
 
         // 后端已经返回正确的字段名（cpu_app, memory_pss, network_up_speed, network_down_speed）
@@ -166,14 +169,14 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
   }, [metrics, displayMetrics]);
 
   // 格式化时间戳（HH:mm:ss）
-  const formatTime = (date: Date): string => {
+  const formatTime = useCallback((date: Date): string => {
     return date.toLocaleTimeString(timeLocale, {
       hour12: false,
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
     });
-  };
+  }, [timeLocale]);
 
   // 初始化和更新图表
   useEffect(() => {
@@ -226,25 +229,26 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
           // 添加 resize 监听
           const handleResize = () => chart?.resize();
           window.addEventListener('resize', handleResize);
-          container.addEventListener('resize', handleResize);
+          const observer = typeof ResizeObserver !== 'undefined'
+            ? new ResizeObserver(() => chart?.resize())
+            : null;
+          observer?.observe(container);
         }
 
-        // 构建 ECharts 配置（完全复刻桌面版样式）
+        const maxDataValue = Math.max(...cleanData);
+        const yMin = config.yMin;
+        const yMax =
+          metricKey === 'memory_pss' && sessionMemoryTotalMb && sessionMemoryTotalMb > 0
+            ? Math.max(Math.ceil(sessionMemoryTotalMb), Math.ceil(maxDataValue))
+            : config.yMax;
+
+        // 标题与 Max/Min/Avg 均在上方 DOM 标题栏渲染，避免与 canvas 重叠
         const option: echarts.EChartsOption = {
-          title: {
-            text: t(config.title),
-            left: 12,
-            top: 10,
-            textStyle: {
-              color: chartNeutral.seriesLabel,
-              fontSize: 14,
-            },
-          },
           grid: {
-            top: 40,
-            left: 60,
-            right: 30,
-            bottom: 30,
+            top: 16,
+            left: 68,
+            right: 20,
+            bottom: 28,
           },
           tooltip: {
             trigger: 'axis',
@@ -259,16 +263,24 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
             axisLabel: {
               color: chartNeutral.axisLabel,
               fontSize: 11,
+              interval: getTimeAxisInterval(timestamps.length, container.clientWidth || 360, 90),
+              hideOverlap: true,
             },
+            axisTick: { alignWithLabel: true, lineStyle: { color: chartNeutral.axisLine } },
             axisLine: { lineStyle: { color: chartNeutral.axisLine } },
           },
           yAxis: {
             type: 'value',
-            min: config.yMin,
-            max: config.yMax,
+            min: yMin,
+            max: yMax,
             axisLabel: {
               color: chartNeutral.axisLabel,
-              formatter: `{value} ${config.unit}`,
+              formatter: (value: number) => {
+                if (metricKey === 'memory_pss' || metricKey === 'cpu_app') {
+                  return `${Number.isInteger(value) ? value : value.toFixed(1)} ${config.unit}`;
+                }
+                return `${value} ${config.unit}`;
+              },
             },
             splitLine: {
               lineStyle: { color: chartNeutral.splitLine },
@@ -300,7 +312,7 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
     }, 100); // 延迟100ms确保DOM渲染完成
 
     return () => clearTimeout(timer);
-  }, [metrics, displayMetrics, chartNeutral]); // 移除 chartRefs 和 chartInstances 依赖
+  }, [metrics, displayMetrics, chartNeutral, sessionMemoryTotalMb, formatTime]); // 移除 chartRefs 和 chartInstances 依赖
 
   // 辅助函数：十六进制颜色转 rgba
   function hexToRgba(hex: string, alpha: number): string {
@@ -365,32 +377,73 @@ export default function SessionCharts({ sessionId }: SessionChartsProps) {
                 key={metricKey}
                 style={{
                   backgroundColor: "var(--bg-card)",
-                  border: '1px solid var(--bg-card)',
+                  border: '1px solid var(--hairline-soft)',
                   borderRadius: '8px',
                   overflow: 'hidden',
-                  minHeight: '200px',
+                  minHeight: '210px',
                   height: '100%',
                   display: 'flex',
                   flexDirection: 'column',
-                  position: 'relative',
                 }}
               >
-                {/* 统计信息 - 右上角 */}
-                {metricsStatistics[metricKey] && (
-                  <div style={{
-                    position: 'absolute',
-                    top: 8,
-                    right: 8,
-                    fontSize: '11px',
-                    color: config.color,
-                    fontFamily: "'Roboto Mono', monospace",
-                    opacity: 0.8,
-                    zIndex: 10,
-                  }}>
-                    Max: {metricsStatistics[metricKey]!.max.toFixed(config.decimals)}{config.unit} | Min: {metricsStatistics[metricKey]!.min.toFixed(config.decimals)}{config.unit} | Avg: {metricsStatistics[metricKey]!.avg.toFixed(config.decimals)}{config.unit}
-                  </div>
-                )}
+                {/* 卡片标题栏：标题与统计信息分栏/换行排列，避免重叠 */}
                 <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    columnGap: '8px',
+                    rowGap: '2px',
+                    padding: '10px 12px 2px',
+                    flexShrink: 0,
+                  }}
+                >
+                  <span
+                    data-testid={`session-chart-title-${metricKey}`}
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      flexShrink: 0,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {t(config.title)}
+                  </span>
+                  {metricsStatistics[metricKey] && (
+                    <div
+                      data-testid={`session-chart-stats-${metricKey}`}
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        columnGap: '8px',
+                        rowGap: '1px',
+                        fontSize: '11px',
+                        color: config.color,
+                        fontFamily: "'Roboto Mono', monospace",
+                        minWidth: 0,
+                      }}
+                    >
+                      <span style={{ whiteSpace: 'nowrap' }}>
+                        Max: {metricsStatistics[metricKey]!.max.toFixed(config.decimals)}{config.unit}
+                      </span>
+                      <span style={{ whiteSpace: 'nowrap' }}>
+                        Min: {metricsStatistics[metricKey]!.min.toFixed(config.decimals)}{config.unit}
+                      </span>
+                      <span style={{ whiteSpace: 'nowrap' }}>
+                        Avg: {metricsStatistics[metricKey]!.avg.toFixed(config.decimals)}{config.unit}
+                      </span>
+                      {metricKey === 'memory_pss' && sessionMemoryTotalMb && sessionMemoryTotalMb > 0 && (
+                        <span style={{ whiteSpace: 'nowrap' }}>
+                          ({((metricsStatistics[metricKey]!.avg / sessionMemoryTotalMb) * 100).toFixed(1)}% / {formatMemoryMb(sessionMemoryTotalMb)})
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div
+                  data-testid={`session-chart-canvas-${metricKey}`}
                   ref={(el) => {
                     if (el) chartRefs.current[chartId] = el;
                   }}

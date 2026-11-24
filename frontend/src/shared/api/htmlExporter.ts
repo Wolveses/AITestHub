@@ -5,7 +5,7 @@
  * 支持 i18n 国际化
  */
 
-import type { Session, Device } from '@/shared/types';
+import { isDeviceGlobalTarget, type Session, type Device } from '@/shared/types';
 import i18n from '@/shared/i18n';
 
 // 后端 API 返回的 MetricsData 类型
@@ -69,6 +69,7 @@ interface AlertInfo {
   description: string;
   threshold?: number;
   current_value?: number;
+  resolved?: boolean;
 }
 
 /**
@@ -355,22 +356,29 @@ export async function exportHtmlReport(
     sample_interval: 1000, // TODO: 从 API 获取
   };
 
-  // 4. 格式化告警
-  const formattedAlerts: AlertInfo[] = alerts.map(a => ({
-    timestamp: formatTimestamp(a.timestamp),
-    metric_type: a.metric_type || 'unknown',
-    severity: a.severity || 'warning',
-    description: a.description || '',
-    threshold: a.threshold,
-    current_value: a.current_value,
-  }));
+  // 4. 格式化告警（按告警时间降序）
+  const formattedAlerts: AlertInfo[] = [...alerts]
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .map(a => ({
+      timestamp: formatTimestamp(a.timestamp),
+      metric_type: a.metric_type || 'unknown',
+      severity: a.severity || 'warning',
+      description: a.description || '',
+      threshold: a.threshold,
+      current_value: a.current_value,
+      resolved: a.resolved,
+    }));
 
   // 5. 准备模板上下文
   const t = i18n.t;
   const locale = i18n.language === 'en' ? 'en-US' : 'zh-CN';
+  const targetLabel = isDeviceGlobalTarget(session.app_package)
+    ? t('device.globalTarget')
+    : (session.app_name || session.app_package);
+  sessionInfo.app_name = targetLabel;
 
   const context: HtmlExportContext = {
-    title: `${t('help.about.projectName')} ${t('report.title')} - ${session.app_package}`,
+    title: `${t('help.about.projectName')} ${t('report.title')} - ${targetLabel}`,
     session: sessionInfo,
     device,
     statistics,
@@ -384,7 +392,10 @@ export async function exportHtmlReport(
   const htmlContent = renderHtmlTemplate(context);
 
   // 7. 下载文件
-  const filename = `report_${Date.now()}_${session.app_package.replace(/\./g, '_')}.html`;
+  const safeTarget = isDeviceGlobalTarget(session.app_package)
+    ? 'device_global'
+    : session.app_package.replace(/\./g, '_');
+  const filename = `report_${Date.now()}_${safeTarget}.html`;
   downloadHtmlFile(htmlContent, filename);
 }
 
@@ -589,6 +600,7 @@ function renderAlertsSection(alerts: AlertInfo[]): string {
             ${alerts.map(alert => `
                 <div class="alert-item">
                     <strong>${alert.timestamp}</strong>
+                    [${alert.resolved ? t('alerts.statusResolved') : t('alerts.statusActive')}]
                     ${alert.description}
                     ${alert.threshold ? ` (${t('alerts.severity')}: ${alert.threshold}, ${t('stats.current')}: ${alert.current_value})` : ''}
                 </div>

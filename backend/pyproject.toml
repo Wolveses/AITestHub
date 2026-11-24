@@ -91,6 +91,10 @@ ios = [
     "py-ios-device",
     "PyQt6",
 ]
+mobile = [
+    "Appium-Python-Client>=4.0.0",
+    "Pillow>=10.0",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.24.0",

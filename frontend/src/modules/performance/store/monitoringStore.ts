@@ -8,11 +8,21 @@ interface BatteryInfo {
   capacity: string;
 }
 
-interface AlarmRecord {
+export interface AlertThresholdValues {
+  fps: number;
+  memory: number;
+  cpu: number;
+  temperature: number;
+}
+
+export interface AlarmRecord {
   id: string;
+  alert_type?: string;
   time: string;
+  createdAt: number;
   level: '严重' | '警告';
   content: string;
+  resolved?: boolean;
 }
 
 interface MonitoringState {
@@ -25,6 +35,8 @@ interface MonitoringState {
   timestamps: string[];
   wsConnection: WebSocket | null;
   batteryInfo: BatteryInfo;
+  memoryTotalMb: number | null;
+  memoryPercent: number | null;
   alarms: AlarmRecord[];
   enabledMetricIds: string[];  // 启用的指标ID列表
   samplingInterval: number;  // 采样间隔（毫秒）
@@ -40,7 +52,9 @@ interface MonitoringState {
   clearMetrics: () => void;
   setBatteryInfo: (info: BatteryInfo) => void;
   addAlarm: (alarm: AlarmRecord) => void;
+  resolveAlarm: (id: string, alertType?: string) => void;
   clearAlarms: () => void;
+  updateAlertThresholds: (thresholds: AlertThresholdValues) => Promise<void>;
   setEnabledMetrics: (metricIds: string[]) => void;  // 新增
   setSamplingInterval: (interval: number) => void;  // 新增
   setActiveTab: (tab: 'monitor' | 'report') => void;  // 新增
@@ -68,6 +82,8 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => ({
     temperature: '--',
     capacity: '--',
   },
+  memoryTotalMb: null,
+  memoryPercent: null,
   alarms: [],
   enabledMetricIds: ['cpu', 'memory', 'fps', 'network_up', 'network_down'],  // 默认启用前5个
   samplingInterval: 1000,  // 默认1秒
@@ -118,14 +134,21 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => ({
           if (message.type === 'metrics' && message.data) {
             // 检查是否为告警数据
             if (message.data.is_alert && message.data.alert_data) {
-              // 添加告警到列表
               const alert = message.data.alert_data;
-              get().addAlarm({
-                id: String(alert.id),
-                time: alert.time,
-                level: alert.level,
-                content: alert.content,
-              });
+              if (alert.action === 'resolve' || alert.resolved === true) {
+                get().resolveAlarm(String(alert.id), alert.alert_type);
+              } else {
+                const parsedTs = alert.timestamp ? new Date(alert.timestamp).getTime() : NaN;
+                get().addAlarm({
+                  id: String(alert.id),
+                  alert_type: alert.alert_type,
+                  time: alert.time,
+                  createdAt: Number.isFinite(parsedTs) ? parsedTs : Date.now(),
+                  level: alert.level,
+                  content: alert.content,
+                  resolved: false,
+                });
+              }
             } else {
               // 正常指标数据
               get().updateMetrics(message.data);
@@ -157,6 +180,9 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => ({
         wsConnection: ws,
         metricsData: {},
         timestamps: [],
+        memoryTotalMb: null,
+        memoryPercent: null,
+        alarms: [],
       });
     } catch (error) {
       console.error('Error starting monitoring:', error);
@@ -211,7 +237,14 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => ({
 
     // 更新每个指标
     Object.entries(data).forEach(([key, value]) => {
-      if (key !== 'timestamp' && key !== 'battery' && key !== 'temperature' && typeof value === 'number') {
+      if (
+        key !== 'timestamp' &&
+        key !== 'battery' &&
+        key !== 'temperature' &&
+        key !== 'memory_total_mb' &&
+        key !== 'memory_percent' &&
+        typeof value === 'number'
+      ) {
         if (!newMetricsData[key]) {
           newMetricsData[key] = [];
         }
@@ -235,17 +268,30 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => ({
     const trimmedTimestamps = newTimestamps.slice(-100);
 
     // 处理电池信息更新
-    const batteryInfo = state.batteryInfo;
+    const batteryInfo = { ...state.batteryInfo };
     if (data.battery !== undefined || data.temperature !== undefined) {
       batteryInfo.level = data.battery !== undefined && data.battery !== null ? `${data.battery}%` : '--';
       batteryInfo.temperature = data.temperature !== undefined && data.temperature !== null ? `${data.temperature}°C` : '--';
       batteryInfo.capacity = '--';  // 容量信息暂未采集
     }
 
+    const memoryTotalMb =
+      typeof data.memory_total_mb === 'number' && data.memory_total_mb > 0
+        ? data.memory_total_mb
+        : state.memoryTotalMb;
+    const memoryPercent =
+      typeof data.memory_percent === 'number'
+        ? data.memory_percent
+        : memoryTotalMb && typeof data.memory === 'number'
+          ? Number(((data.memory / memoryTotalMb) * 100).toFixed(2))
+          : state.memoryPercent;
+
     return {
       metricsData: newMetricsData,
       timestamps: trimmedTimestamps,
       batteryInfo,
+      memoryTotalMb,
+      memoryPercent,
     };
   }),
 
@@ -253,18 +299,47 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => ({
   clearMetrics: () => set({
     metricsData: {},
     timestamps: [],
+    memoryTotalMb: null,
+    memoryPercent: null,
   }),
 
   // 设置电池信息
   setBatteryInfo: (info) => set({ batteryInfo: info }),
 
-  // 添加告警
-  addAlarm: (alarm) => set((state) => ({
-    alarms: [...state.alarms, alarm],
+  // 添加告警（按告警时间降序排序）
+  addAlarm: (alarm) => set((state) => {
+    const filtered = state.alarms.filter((item) => item.id !== alarm.id);
+    const next = [alarm, ...filtered].sort((a, b) => {
+      if (b.createdAt !== a.createdAt) {
+        return b.createdAt - a.createdAt;
+      }
+      return (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
+    return { alarms: next };
+  }),
+
+  // 自动解除告警
+  resolveAlarm: (id, alertType) => set((state) => ({
+    alarms: state.alarms.map((item) => {
+      if (item.id === id || (alertType && item.alert_type === alertType && !item.resolved)) {
+        return { ...item, resolved: true };
+      }
+      return item;
+    }),
   })),
 
   // 清除所有告警
   clearAlarms: () => set({ alarms: [] }),
+
+  // 更新告警阈值（同步本地持久化与运行中的会话）
+  updateAlertThresholds: async (thresholds) => {
+    const { configManager } = await import('@/shared/utils/configManager');
+    configManager.saveAlertThresholds(thresholds);
+    const { isMonitoring, currentSession } = get();
+    if (isMonitoring && currentSession) {
+      await api.updateAlertThresholds(currentSession.id, thresholds);
+    }
+  },
 
   // 设置启用的指标列表
   setEnabledMetrics: (metricIds) => set({ enabledMetricIds: metricIds }),
