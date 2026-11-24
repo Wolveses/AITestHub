@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from typing import Any
+from typing import Any, Optional
 
 
 class JmxParser:
@@ -190,7 +190,11 @@ class JmxParser:
         out["properties"] = properties
 
         # 智能兜底推断：若 ThreadGroup 使用了参数化表达式（非纯数字），优先提取对应属性默认值
-        prop_digits = {p["name"].lower(): int(p["default_value"]) for p in properties if p["default_value"].isdigit()}
+        prop_digits = {
+            p["name"].lower(): int(p["default_value"])
+            for p in properties
+            if p["default_value"].isdigit()
+        }
         if out["concurrency"] == 1:
             for k in ("concurrency", "threads", "num_threads", "thread_num", "vusers", "users"):
                 if k in prop_digits:
@@ -229,23 +233,35 @@ class JmxParser:
         for sampler in samplers:
             s_name = sampler.get("testname", "")
             method_elem = sampler.find("./stringProp[@name='HTTPSampler.method']")
-            method = (method_elem.text if method_elem is not None and method_elem.text else "GET").upper()
+            method = (
+                method_elem.text if method_elem is not None and method_elem.text else "GET"
+            ).upper()
 
             domain_elem = sampler.find("./stringProp[@name='HTTPSampler.domain']")
-            domain = (domain_elem.text.strip() if domain_elem is not None and domain_elem.text else "") or default_domain
+            domain = (
+                domain_elem.text.strip() if domain_elem is not None and domain_elem.text else ""
+            ) or default_domain
 
             port_elem = sampler.find("./stringProp[@name='HTTPSampler.port']")
-            port = (port_elem.text.strip() if port_elem is not None and port_elem.text else "") or default_port
+            port = (
+                port_elem.text.strip() if port_elem is not None and port_elem.text else ""
+            ) or default_port
 
             proto_elem = sampler.find("./stringProp[@name='HTTPSampler.protocol']")
-            protocol = (proto_elem.text.strip() if proto_elem is not None and proto_elem.text else "") or default_protocol or "http"
+            protocol = (
+                (proto_elem.text.strip() if proto_elem is not None and proto_elem.text else "")
+                or default_protocol
+                or "http"
+            )
 
             path_elem = sampler.find("./stringProp[@name='HTTPSampler.path']")
             path = path_elem.text if path_elem is not None and path_elem.text else ""
 
             # Body
             body_val = None
-            arg_val_elem = sampler.find(".//elementProp[@elementType='HTTPArgument']/stringProp[@name='Argument.value']")
+            arg_val_elem = sampler.find(
+                ".//elementProp[@elementType='HTTPArgument']/stringProp[@name='Argument.value']"
+            )
             if arg_val_elem is not None and arg_val_elem.text:
                 body_val = arg_val_elem.text
 
@@ -434,7 +450,7 @@ class JmxParser:
     @classmethod
     def parse_component_tree(cls, jmx_content: str) -> list[dict[str, Any]]:
         """将 JMX 结构完整解析为层级树结构，顶级为 TestPlan (测试计划)。
-        
+
         遵循 JMeter 标准 HashTree 结对规则：每个 Element 与紧跟其后的 hashTree 节点形成父子关系。
         """
         if not jmx_content or not jmx_content.strip():
@@ -461,7 +477,6 @@ class JmxParser:
             "com.blazemeter.jmeter.threads.concurrency.ConcurrencyThreadGroup": "阶梯并发线程组",
             "com.blazemeter.jmeter.threads.arrivals.ArrivalsThreadGroup": "到达率线程组",
             "com.blazemeter.jmeter.threads.freeform.FreeFormArrivalsThreadGroup": "自由形式到达率线程组",
-
             # 2. 取样器 (Samplers)
             "HTTPSampler": "HTTP请求",
             "HTTPSamplerProxy": "HTTP请求",
@@ -506,7 +521,6 @@ class JmxParser:
             "TestAction": "测试活动(流程控制)",
             "TestActionGui": "测试活动(流程控制)",
             "TransactionSampler": "事务取样器",
-
             # 3. 逻辑控制器 (Logic Controllers)
             "TransactionController": "事务控制器",
             "TransactionControllerGui": "事务控制器",
@@ -544,7 +558,6 @@ class JmxParser:
             "RecordController": "录制控制器",
             "TestFragmentController": "测试片段",
             "TestFragmentControllerGui": "测试片段",
-
             # 4. 配置元件 (Config Elements)
             "ConfigTestElement": "配置元件",
             "HttpDefaultsGui": "HTTP请求默认值",
@@ -582,7 +595,6 @@ class JmxParser:
             "KeystoreConfig": "密钥库配置",
             "RandomVariableConfig": "随机变量配置",
             "SimpleConfigGui": "简单配置",
-
             # 5. 前置处理器 (Pre Processors)
             "JSR223PreProcessor": "JSR223预处理程序",
             "UserParameters": "用户参数",
@@ -598,7 +610,6 @@ class JmxParser:
             "URLRewritingModifierGui": "HTTP URL重写修饰符",
             "SampleTimeout": "示例超时前置处理器",
             "SampleTimeoutGui": "示例超时前置处理器",
-
             # 6. 后置处理器 (Post Processors)
             "JSONPostProcessor": "JSON提取器",
             "JSONPostProcessorGui": "JSON提取器",
@@ -621,7 +632,6 @@ class JmxParser:
             "DebugPostProcessor": "调试后处理程序",
             "ResultAction": "结果动作处理器",
             "ResultActionGui": "结果动作处理器",
-
             # 7. 断言 (Assertions)
             "ResponseAssertion": "响应断言",
             "AssertionGui": "响应断言",
@@ -650,7 +660,6 @@ class JmxParser:
             "BeanShellAssertion": "BeanShell断言",
             "BeanShellAssertionGui": "BeanShell断言",
             "BSFAssertion": "BSF断言",
-
             # 8. 定时器 (Timers)
             "ConstantTimer": "固定定时器",
             "ConstantTimerGui": "固定定时器",
@@ -666,7 +675,6 @@ class JmxParser:
             "JSR223Timer": "JSR223定时器",
             "BeanShellTimer": "BeanShell定时器",
             "BSFTimer": "BSF定时器",
-
             # 9. 监听器 (Listeners)
             "ResultCollector": "监听器",
             "ViewResultsFullVisualizer": "察看结果树",

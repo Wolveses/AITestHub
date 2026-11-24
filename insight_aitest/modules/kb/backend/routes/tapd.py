@@ -21,7 +21,11 @@ from insight_aitest.modules.kb.backend.services.tapd_case_sync import (
     sync_tcase_workspace,
     try_acquire_case_sync,
 )
-from insight_aitest.modules.kb.backend.services.tapd_sync import sync_progress, sync_workspace
+from insight_aitest.modules.kb.backend.services.tapd_sync import (
+    sync_progress,
+    sync_workspace,
+    try_acquire_sync,
+)
 from insight_aitest.platform.services.kb.deps import get_llm_config
 
 logger = logging.getLogger(__name__)

@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from insight_aitest.platform.services.kb.vector_store import VectorStore
     from insight_aitest.platform.services.llm.client import LLMClient
     from insight_aitest.platform.services.kb.database import KBDatabase
+    from insight_aitest.platform.services.kb.models import ParsedDocument
 
 
 def _make_chunker(
@@ -44,10 +45,11 @@ def _make_chunker(
     保证按整行切割与行级重叠，避免单行被截断破坏。
     """
     if parsed and (
-        parsed.meta.get("type") == "table"
-        or parsed.meta.get("format") in ("xlsx", "xls", "csv")
+        parsed.meta.get("type") == "table" or parsed.meta.get("format") in ("xlsx", "xls", "csv")
     ):
-        return TableChunker(ChunkConfig(chunk_size=config.chunk_size, chunk_overlap=config.chunk_overlap))
+        return TableChunker(
+            ChunkConfig(chunk_size=config.chunk_size, chunk_overlap=config.chunk_overlap)
+        )
 
     if (
         getattr(config, "chunk_strategy", "recursive") == "semantic"

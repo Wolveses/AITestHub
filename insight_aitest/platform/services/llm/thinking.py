@@ -25,14 +25,18 @@ _OPENAI_EFFORT_MAP = {
     "high": "high",
 }
 
+# 智谱 GLM thinking 系列（只有开/关两档，不接受级别参数）
+_GLM_REASONING_PATTERNS = [
+    re.compile(r"glm.*think", re.IGNORECASE),
+    re.compile(r"glm-4\.6", re.IGNORECASE),
+    re.compile(r"glm-4\.5", re.IGNORECASE),
+]
+
 # 支持思考级别调整的模型族正则（按 vendor 分组，便于前端复用提示）
 _REASONING_MODEL_PATTERNS = [
     # OpenAI o 系列 / gpt-5（o1-mini/o1-preview 除外，它们不支持 reasoning_effort）
     re.compile(r"^(o1|o3|o4|gpt-5)", re.IGNORECASE),
-    # 智谱 GLM thinking 系列
-    re.compile(r"glm.*think", re.IGNORECASE),
-    re.compile(r"glm-4\.6", re.IGNORECASE),
-    re.compile(r"glm-4\.5", re.IGNORECASE),
+    *_GLM_REASONING_PATTERNS,
     # DeepSeek 推理系列
     re.compile(r"deepseek.*r", re.IGNORECASE),
     re.compile(r"deepseek.*reason", re.IGNORECASE),
@@ -96,6 +100,11 @@ def _is_qwen_reasoning(model: str) -> bool:
     if _is_native_reasoning(model):
         return False
     return bool(re.search(r"qwen", model, re.IGNORECASE))
+
+
+def _is_glm_reasoning(model: str) -> bool:
+    """智谱 GLM thinking 系列：只认 thinking={"type": "enabled"}，不分级。"""
+    return any(p.search(model) for p in _GLM_REASONING_PATTERNS)
 
 
 def resolve_thinking_params(model: str, level: ThinkingLevel = "off") -> dict:

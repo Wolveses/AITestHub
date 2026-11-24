@@ -362,7 +362,7 @@ def download_script_jmx(script_id: int, db: PerfDatabase = Depends(get_perf_db))
         content=content_bytes,
         media_type="application/xml; charset=utf-8",
         headers={
-            "Content-Disposition": f'attachment; filename="script_{script_id}.jmx"; filename*=UTF-8\'\'{quoted_name}',
+            "Content-Disposition": f"attachment; filename=\"script_{script_id}.jmx\"; filename*=UTF-8''{quoted_name}",
             "Access-Control-Expose-Headers": "Content-Disposition",
         },
     )
@@ -382,7 +382,7 @@ async def run_script(
     engine_type = body.engine_type if body else "jmeter_cli"
     exec_mode = body.exec_mode if body else "local"
     slave_hosts = (body.slave_hosts if body else "") or ""
-    env_base_url = (body.env_base_url.strip() if body and body.env_base_url else "")
+    env_base_url = body.env_base_url.strip() if body and body.env_base_url else ""
     if not env_base_url and body and body.env_id:
         try:
             from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
@@ -555,9 +555,7 @@ def get_task(task_id: int, db: PerfDatabase = Depends(get_perf_db)) -> dict:
 
 
 @router.put("/tasks/{task_id}")
-def update_task(
-    task_id: int, body: TaskUpdateIn, db: PerfDatabase = Depends(get_perf_db)
-) -> dict:
+def update_task(task_id: int, body: TaskUpdateIn, db: PerfDatabase = Depends(get_perf_db)) -> dict:
     t = db.update_task(
         task_id=task_id,
         name=body.name,
@@ -733,12 +731,20 @@ def get_run_report(run_id: int, db: PerfDatabase = Depends(get_perf_db)) -> dict
         "timeline_metrics": r.timeline_metrics,
         "sampler_summary": r.sampler_summary,
         "jtl_rows": r.jtl_rows or [],
-        "jtl_tree": [
-            node for node in (r.jtl_rows or [])
-            if node.get("is_transaction") or not any(
-                node in parent.get("children", []) for parent in (r.jtl_rows or []) if parent.get("is_transaction")
-            )
-        ] if any(row.get("children") for row in (r.jtl_rows or [])) else None,
+        "jtl_tree": (
+            [
+                node
+                for node in (r.jtl_rows or [])
+                if node.get("is_transaction")
+                or not any(
+                    node in parent.get("children", [])
+                    for parent in (r.jtl_rows or [])
+                    if parent.get("is_transaction")
+                )
+            ]
+            if any(row.get("children") for row in (r.jtl_rows or []))
+            else None
+        ),
         "jtl_content": r.jtl_content or "",
         "console_output": r.console_output or "",
         "started_at": r.started_at.isoformat(),
@@ -762,12 +768,15 @@ async def stream_run_logs(run_id: int, db: PerfDatabase = Depends(get_perf_db)):
             # 检查是否已在数据库中进入终态
             r = db.get_run(run_id)
             if r and r.status in ("completed", "failed", "stopped"):
-                done_payload = json.dumps({
-                    "type": "done",
-                    "status": r.status,
-                    "run_id": run_id,
-                    "error": r.error_message,
-                }, ensure_ascii=False)
+                done_payload = json.dumps(
+                    {
+                        "type": "done",
+                        "status": r.status,
+                        "run_id": run_id,
+                        "error": r.error_message,
+                    },
+                    ensure_ascii=False,
+                )
                 yield f"data: {done_payload}\n\n"
                 return
 
@@ -780,12 +789,15 @@ async def stream_run_logs(run_id: int, db: PerfDatabase = Depends(get_perf_db)):
                 except asyncio.TimeoutError:
                     r_check = db.get_run(run_id)
                     if r_check and r_check.status in ("completed", "failed", "stopped"):
-                        done_payload = json.dumps({
-                            "type": "done",
-                            "status": r_check.status,
-                            "run_id": run_id,
-                            "error": r_check.error_message,
-                        }, ensure_ascii=False)
+                        done_payload = json.dumps(
+                            {
+                                "type": "done",
+                                "status": r_check.status,
+                                "run_id": run_id,
+                                "error": r_check.error_message,
+                            },
+                            ensure_ascii=False,
+                        )
                         yield f"data: {done_payload}\n\n"
                         break
                     yield ": ping\n\n"
@@ -820,7 +832,9 @@ def list_slave_nodes_endpoint(
                 "port": n.port,
                 "status": n.status,
                 "description": n.description,
-                "last_heartbeat_at": n.last_heartbeat_at.isoformat() if n.last_heartbeat_at else None,
+                "last_heartbeat_at": (
+                    n.last_heartbeat_at.isoformat() if n.last_heartbeat_at else None
+                ),
                 "created_at": n.created_at.isoformat() if n.created_at else None,
             }
             for n in nodes
@@ -878,6 +892,7 @@ def ping_slave_node_endpoint(
 ) -> dict:
     """连通性探测：尝试对从机 RMI 端口建立 TCP 连接。"""
     import socket
+    from datetime import datetime
 
     node = db.get_slave_node(node_id)
     if not node:
