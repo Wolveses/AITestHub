@@ -21,17 +21,19 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "backend" / "src"))
 sys.path.insert(0, str(REPO_ROOT))
 
-from insight_aitest.modules.ui.backend.automation import env, paths  # noqa: E402
-from insight_aitest.modules.ui.backend.automation.generator import (  # noqa: E402
+from insight_aitest.modules.ui.automation.services import env
+from insight_aitest.modules.ui.automation.engine import paths
+from insight_aitest.modules.ui.automation.engine.generator import (  # noqa: E402
     _check_sandbox,
     adopt_pages,
     discard_pages,
     pages_catalog,
     stage_pages,
 )
-from insight_aitest.modules.ui.backend.automation.runner import run_script  # noqa: E402
+from insight_aitest.modules.ui.automation.engine.runner import run_script  # noqa: E402
 
 # 仓库对脚本暴露的全部契约（脚本只能依赖这三个函数，页面/字段语义一律在用户目录资产）
 REQUIRED_CONTRACT = ("base_url", "data_path", "artifact_path")
@@ -157,7 +159,7 @@ def check_static(project_id: int) -> None:
 
 
 def check_run(project_id: int, case_id: int | None) -> None:
-    from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
+    from insight_aitest.modules.ui.automation.persistence.deps import get_automation_db
 
     db = get_automation_db()
     case = db.get_case(case_id) if case_id else None
