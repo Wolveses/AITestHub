@@ -9,9 +9,9 @@ updates:
       prefix: "ci"
       include: "scope"
 
-  # Node.js 的依赖更新（v2.0.0 前端在 shell-frontend/）
+  # Node.js 的依赖更新（前端在根目录 frontend/）
   - package-ecosystem: "npm"
-    directory: "/insight_aitest/shell-frontend"
+    directory: "/frontend"
     schedule:
       interval: "weekly"
     commit-message:
@@ -19,9 +19,9 @@ updates:
       include: "scope"
     open-pull-requests-limit: 10
 
-  # Python 的依赖更新（pyproject.toml + requirements.txt 在仓库根目录）
+  # Python 的依赖更新（pyproject.toml + requirements.txt 在 backend/）
   - package-ecosystem: "pip"
-    directory: "/"
+    directory: "/backend"
     schedule:
       interval: "weekly"
     commit-message:

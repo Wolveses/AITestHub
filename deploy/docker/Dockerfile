@@ -2,10 +2,10 @@
 FROM node:22-alpine AS frontend-builder
 WORKDIR /app/frontend
 
-COPY insight_aitest/shell-frontend/package.json insight_aitest/shell-frontend/package-lock.json* ./
+COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci
 
-COPY insight_aitest/shell-frontend/ ./
+COPY frontend/ ./
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN npm run build
 
@@ -16,6 +16,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app/src \
     INSIGHT_LOG_DIR=/app/logs \
     FRONTEND_DIST_DIR=/app/frontend_dist \
     PLAYWRIGHT_DOWNLOAD_HOST=https://npmmirror.com/mirrors/playwright
@@ -27,7 +28,7 @@ RUN if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
         sed -i 's/deb.debian.org/mirrors.aliyun.com/g; s/security.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list; \
     fi
 
-COPY requirements.txt pyproject.toml ./
+COPY backend/requirements.txt backend/pyproject.toml ./
 RUN pip install --upgrade pip -i https://pypi.tuna.tsinghua.edu.cn/simple && \
     pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
 
@@ -38,7 +39,7 @@ RUN apt-get update && \
     playwright install chromium && \
     rm -rf /var/lib/apt/lists/*
 
-COPY insight_aitest ./insight_aitest
+COPY backend/src ./src
 COPY --from=frontend-builder /app/frontend/dist /app/frontend_dist
 
 EXPOSE 8001
