@@ -169,6 +169,22 @@ python -m insight_aitest
 
 > **Note**: `python -m insight_aitest` launches the FastAPI backend (port 8001) and the React frontend dev server (port 80). If `node_modules` is missing it runs `npm install` first. (Pass `--open` if you want to automatically open the browser).
 
+### Optional extras
+
+`requirements.txt` covers everything needed to boot the platform. These features are behind extras because their wheels are large or would pin the LLM SDK back:
+
+| Extra | Installs | Needed for |
+|---|---|---|
+| `[ui]` | playwright, Pillow | Browser driver + screenshot watermark for UI Automation (F) |
+| `[midscene]` | pymidscene | Legacy vision execution path — pulls openai/httpx/Pillow/websockets back to older versions |
+| `[ocr]` | rapidocr-onnxruntime | Scanned/image-only PDFs in the knowledge base (C) |
+| `[ios]` | py-ios-device, PyQt6 | iOS sysmon streaming collection |
+| `[dev]` | pytest, black, ruff, reportlab | Contributing: tests and lint |
+
+```bash
+pip install -e ".[dev,ui]"        # recommended for development
+```
+
 ### LLM Configuration (modules C / D / F)
 
 The AI modules read LLM credentials from environment variables. Set at least the chat model for C/D; UI Automation (F) additionally supports a dedicated vision model:

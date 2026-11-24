@@ -1,6 +1,8 @@
 # Insight-AITest Dependencies
-# 核心依赖以 pyproject.toml [project].dependencies 为准。
-# UI 自动化（playwright/pymidscene）在 pyproject.toml [project.optional-dependencies].ui。
+# 核心依赖以 pyproject.toml [project].dependencies 为准，本文件供 pip install -r / Docker 使用，
+# 改动时两边需同步（曾漏掉 mcp / langfuse / python-calamine，导致按 README 装完无法启动）。
+# UI 自动化驱动（playwright/Pillow）在 pyproject.toml [project.optional-dependencies].ui，
+# legacy 视觉路径（pymidscene）单独在 [project.optional-dependencies].midscene。
 # 完整安装：pip install -e ".[dev,ui]"
 
 # ==================== Web Framework ====================
@@ -25,8 +27,10 @@ pypdf>=4.0
 pymupdf>=1.24              # PDF 文本层 + 扫描件 rasterize（OCR）
 python-docx>=1.0           # Word 文档解析（.docx 需求文档）
 openpyxl>=3.1              # Excel 表格解析（.xlsx 知识库文档）
+python-calamine>=0.8.0     # Excel 快速解析后端（kb/loader/xlsx.py）
 python-pptx>=0.6           # PowerPoint 解析（.pptx 知识库文档）
 beautifulsoup4>=4.12       # HTML 文档解析（.html/.htm 知识库文档）
+langfuse>=2.50.0,<3.0.0    # LLM 调用追踪（platform/services/llm/tracing.py）
 
 # ==================== API Automation (E) ====================
 jsonpath-ng>=1.6.0
@@ -35,11 +39,14 @@ httpx>=0.25.0               # API 用例执行引擎（同步 HTTP 客户端，�
 
 # ==================== Module System ====================
 pyyaml>=6.0                # 模块 manifest.yaml 解析（平台内核必需）
+mcp>=2.0.0                 # 本地 Agent MCP 服务（kernel 无条件 import，缺包即启动失败）
+mcp-types>=2.0.0           # mcp_server 直接 import 的类型包
 
 # ==================== UI Automation (F) ====================
 playwright>=1.40.0         # 浏览器驱动（pip install + playwright install chromium）
-pymidscene>=0.1.0          # Midscene.js Python 移植（ai_action/ai_assert/ai_query）
 Pillow>=10.0               # 截图时间水印（运行脚手架 scaffold）
+# pymidscene 故意不在此列：它只被 engine/executor.py 的 legacy 视觉路径惰性 import，
+# 且会把 openai/httpx/Pillow/websockets 拖回旧版本。需要时用 pip install -e ".[midscene]"。
 
 # ==================== Logging ====================
 logzero>=1.7.0

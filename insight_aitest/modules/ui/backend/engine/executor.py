@@ -213,7 +213,13 @@ def _default_agent_factory():
     }
 
     def factory(page):
-        from pymidscene import PlaywrightAgent  # 已验证路径：pymidscene.PlaywrightAgent
+        try:
+            from pymidscene import PlaywrightAgent  # 已验证路径：pymidscene.PlaywrightAgent
+        except ImportError as e:
+            raise VisionConfigError(
+                '未安装 pymidscene：视觉执行路径需 pip install -e ".[midscene]"，'
+                "或改用 UI 自动化脚本执行（Playwright）"
+            ) from e
 
         return PlaywrightAgent(page, model_config=model_config)
 

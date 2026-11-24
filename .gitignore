@@ -171,3 +171,6 @@ coverage.xml
 .pytest_cache/
 .agents/hooks.json
 .cursor/hooks.json
+
+# Docker 打包产物（数 GB 数据导出，不入版本库）
+deploy/docker/output/

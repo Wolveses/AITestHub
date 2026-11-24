@@ -65,13 +65,31 @@ dependencies = [
     "httpx>=0.25.0",
     "pyyaml>=6.0",
     "langfuse>=2.50.0,<3.0.0",
+    # kernel.py 无条件 import mcp_server（不提供降级路径），缺包即启动失败
+    "mcp>=2.0.0",
+    "mcp-types>=2.0.0",
 ]
 
 [project.optional-dependencies]
 ui = [
     "playwright>=1.40.0",
-    "pymidscene>=0.1.0",
     "Pillow>=10.0",  # 截图时间水印（scaffold 运行脚手架）
+]
+# Legacy Midscene 视觉执行路径（engine/executor.py 内惰性 import）。
+# 单独成 extra 的原因：pymidscene 会把 openai/httpx/Pillow/websockets 一起降级
+# （实测解析到 openai 1.109.1、httpx 0.25.2、websockets 14.2），
+# 而 UI 自动化的主路径已是 Playwright 脚本生成，不再依赖它。
+midscene = [
+    "pymidscene>=0.1.0",
+]
+# 扫描件/图片 PDF 的 OCR 降级路径（kb/loader/image.py、kb/loader/pdf.py）
+ocr = [
+    "rapidocr-onnxruntime>=1.3",
+]
+# iOS sysmon 流式采集（collectors/ios/sysmon_stream_service.py、py_ios_device_helper.py）
+ios = [
+    "py-ios-device",
+    "PyQt6",
 ]
 dev = [
     "pytest>=8.0.0",
