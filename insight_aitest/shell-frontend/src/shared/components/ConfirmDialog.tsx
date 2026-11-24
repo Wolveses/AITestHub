@@ -38,8 +38,8 @@ export function ConfirmDialog() {
         <button
           onClick={resolve}
           style={{
-            background: isDanger ? '#ef4444' : 'var(--accent)',
-            color: '#fff',
+            background: isDanger ? 'var(--error)' : 'var(--accent)',
+            color: 'var(--text-on-accent)',
             border: 'none',
             borderRadius: 6,
             padding: '6px 16px',

@@ -46,7 +46,27 @@
   --error: #ef4444; /* Red 高饱和 */
   --info: #3b82f6; /* Blue 高饱和 */
   --risk: #ea580c; /* Orange 高饱和（介于 warning 与 error 的风险态）*/
+  --violet: #a855f7; /* 分类/方法徽标专用紫（与 --chart-2 同值，UI 侧不借图表色名）*/
+  --pink: #ec4899; /* 分类/方法徽标专用粉（与 --chart-6 同值）*/
   --text-on-accent: #ffffff; /* 饱和色底上的文字/图标（按钮、激活页签、选中 chip）*/
+
+  /* ========== CONSOLE — 终端面专用 ==========
+     压测实时控制台 / JTL 原文 / 命令预览这类"恒黑终端"观感的区域。
+     刻意不在 :root[data-theme='light'] 里覆写：切到浅色主题时面板仍为深色，
+     因此面板内的前景色也必须固定（不能借用会随主题变深的 --success 等），
+     否则浅色的 #059669 压在 #090d16 上对比度不足。 */
+  --console-bg: #090d16; /* 面板底 */
+  --console-bg-deep: #030712; /* 嵌套更深的一层（命令预览框）*/
+  --console-border: #1e293b;
+  --console-fg: #e2e8f0; /* 正文 / 默认日志行 */
+  --console-fg-strong: #f8fafc; /* 面板标题 */
+  --console-muted: #94a3b8; /* 次要文字、工具栏图标 */
+  --console-dim: #475569; /* 空态 / 占位 */
+  --console-info: #38bdf8; /* 执行中、命令行 */
+  --console-ok: #4ade80;
+  --console-warn: #fbbf24;
+  --console-err: #f87171;
+  --console-accent: #a78bfa; /* 日志里的高亮标识行 */
 
   /* ========== CHART — 高饱和可区分（多指标折线在深底上鲜明）========== */
   --chart-1: #10b981; /* cpu（emerald）*/
@@ -117,6 +137,8 @@
   --error: #dc2626; /* red-600 */
   --info: #2563eb; /* blue-600 */
   --risk: #c2410c; /* orange-700 */
+  --violet: #9333ea; /* violet-600（浅底可读，与 --chart-2 浅色值同）*/
+  --pink: #db2777; /* pink-600（与 --chart-6 浅色值同）*/
   --text-on-accent: #ffffff; /* 饱和色底上的文字/图标（白在 emerald-600/red-600 上均可读）*/
 
   /* CHART —— 线条色与深色主题同源（高饱和色在浅底上同样鲜明）；

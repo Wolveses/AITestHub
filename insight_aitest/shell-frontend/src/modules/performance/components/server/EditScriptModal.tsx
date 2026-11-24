@@ -145,7 +145,7 @@ export function EditScriptModal({ open, onClose, script, onSuccess }: EditScript
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
-                场景名称 <span style={{ color: '#ef4444' }}>*</span>
+                场景名称 <span style={{ color: 'var(--error)' }}>*</span>
               </label>
               <input
                 type="text"
@@ -216,7 +216,7 @@ export function EditScriptModal({ open, onClose, script, onSuccess }: EditScript
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <label style={{ fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Code2 size={14} color="var(--accent)" />
-                JMX 脚本源码 (.jmx XML) <span style={{ color: '#ef4444' }}>*</span>
+                JMX 脚本源码 (.jmx XML) <span style={{ color: 'var(--error)' }}>*</span>
               </label>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -310,7 +310,7 @@ export function EditScriptModal({ open, onClose, script, onSuccess }: EditScript
               borderRadius: 6,
               border: 'none',
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               fontSize: 13,
               fontWeight: 600,
               cursor: saving ? 'not-allowed' : 'pointer',

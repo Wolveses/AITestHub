@@ -15,7 +15,16 @@ import {
   Settings,
 } from 'lucide-react';
 import * as echarts from 'echarts';
+import { chartColors, getChartNeutral } from '@/shared/theme/chart-tokens';
+import { useThemeStore } from '@/shared/store/themeStore';
 import { PrometheusConfigModal } from './PrometheusConfigModal';
+
+// echarts 用 canvas 渲染，配置里的颜色必须是真实 hex（var(--*) 解析不了）；
+// 只有 tooltip formatter 返回的 HTML 是 DOM 渲染，那里可以用 var(--*)。
+const fade = (hex: string, alpha: number) =>
+  `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${alpha})`;
+
+type TrendPoint = [number, number];
 
 interface HostItem {
   job: string;
@@ -63,10 +72,16 @@ export function SystemMonitorPanel() {
   const [sortAsc, setSortAsc] = useState<boolean>(false);
   const [configModalOpen, setConfigModalOpen] = useState<boolean>(false);
   const [activePromUrl, setActivePromUrl] = useState<string>('');
+  const theme = useThemeStore((s) => s.theme);
 
   // 折线图
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
+  const trendData = useRef<{ cpu: TrendPoint[]; mem: TrendPoint[]; memTotalGb: number }>({
+    cpu: [],
+    mem: [],
+    memTotalGb: 0,
+  });
 
   // 获取主机列表与配置信息
   const loadHosts = () => {
@@ -97,6 +112,96 @@ export function SystemMonitorPanel() {
     loadHosts();
   }, []);
 
+  // 折线图配置：数据取自 trendData，颜色取自 chart-tokens，主题切换时可直接重绘
+  const applyTrendOption = () => {
+    if (!chartInstance.current) return;
+    const neutral = getChartNeutral(theme);
+    const { cpu, mem, memTotalGb } = trendData.current;
+    chartInstance.current.setOption({
+      title: {
+        text: 'CPU / 内存走势 (%)',
+        textStyle: { fontSize: 13, color: neutral.seriesLabel, fontWeight: 600 },
+        left: 0,
+        top: 2,
+      },
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: neutral.tooltipBg,
+        borderColor: neutral.tooltipBorder,
+        textStyle: { color: neutral.seriesLabel, fontSize: 12 },
+        formatter: (params: any) => {
+          if (!params || !params[0]) return '';
+          const date = new Date(params[0].value[0]);
+          const timeStr = date.toLocaleTimeString();
+          let text = `<div style="font-weight:600;margin-bottom:6px;color:var(--text-secondary)">${timeStr}</div>`;
+          params.forEach((p: any) => {
+            const val = Number(p.value[1]) || 0;
+            let extra = '';
+            if (p.seriesName === '内存' && memTotalGb > 0) {
+              const usedGb = ((val / 100) * memTotalGb).toFixed(2);
+              extra = ` <span style="color:var(--text-secondary);font-size:11px">(${usedGb} / ${memTotalGb} GB)</span>`;
+            }
+            text += `<div style="margin-bottom:2px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px"></span>${p.seriesName}: <b style="color:var(--text-primary)">${val}%</b>${extra}</div>`;
+          });
+          return text;
+        },
+      },
+      legend: {
+        data: ['CPU', '内存'],
+        right: 20,
+        top: 2,
+        icon: 'circle',
+        itemWidth: 9,
+        itemHeight: 9,
+        textStyle: { color: neutral.seriesLabel, fontSize: 13, fontWeight: 600 },
+      },
+      grid: { top: 38, right: 25, bottom: 25, left: 45 },
+      xAxis: {
+        type: 'time',
+        axisLabel: { color: neutral.axisLabel, fontSize: 11 },
+        splitLine: { show: false },
+      },
+      yAxis: {
+        type: 'value',
+        min: 0,
+        max: 100,
+        position: 'left',
+        axisLabel: { color: neutral.axisLabel, fontSize: 11, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: neutral.splitLine } },
+      },
+      series: [
+        {
+          name: 'CPU',
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          data: cpu,
+          itemStyle: { color: chartColors.cpu },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: fade(chartColors.cpu, 0.25) },
+              { offset: 1, color: fade(chartColors.cpu, 0.01) },
+            ]),
+          },
+        },
+        {
+          name: '内存',
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          data: mem,
+          itemStyle: { color: chartColors.memory },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: fade(chartColors.memory, 0.2) },
+              { offset: 1, color: fade(chartColors.memory, 0.01) },
+            ]),
+          },
+        },
+      ],
+    });
+  };
+
   // 加载所选主机的概览与容器详情
   const fetchData = async () => {
     if (!selectedHost) return;
@@ -117,93 +222,13 @@ export function SystemMonitorPanel() {
         setContainers(containersRes);
       }
 
-      // 渲染 ECharts 趋势图（单纵轴，左侧统一为 %）
-      if (chartInstance.current && Array.isArray(cpuTrendRes)) {
-        const memTotalGb = overviewRes?.mem_total_gb ?? 0;
-        chartInstance.current.setOption({
-          title: {
-            text: 'CPU / 内存走势 (%)',
-            textStyle: { fontSize: 13, color: '#334155', fontWeight: 600 },
-            left: 0,
-            top: 2,
-          },
-          tooltip: {
-            trigger: 'axis',
-            backgroundColor: 'rgba(15, 23, 42, 0.95)',
-            borderColor: '#475569',
-            textStyle: { color: '#f8fafc', fontSize: 12 },
-            formatter: (params: any) => {
-              if (!params || !params[0]) return '';
-              const date = new Date(params[0].value[0]);
-              const timeStr = date.toLocaleTimeString();
-              let text = `<div style="font-weight:600;margin-bottom:6px;color:#94a3b8">${timeStr}</div>`;
-              params.forEach((p: any) => {
-                const val = Number(p.value[1]) || 0;
-                let extra = '';
-                if (p.seriesName === '内存' && memTotalGb > 0) {
-                  const usedGb = ((val / 100) * memTotalGb).toFixed(2);
-                  extra = ` <span style="color:#94a3b8;font-size:11px">(${usedGb} / ${memTotalGb} GB)</span>`;
-                }
-                text += `<div style="margin-bottom:2px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px"></span>${p.seriesName}: <b style="color:#ffffff">${val}%</b>${extra}</div>`;
-              });
-              return text;
-            },
-          },
-          legend: {
-            data: ['CPU', '内存'],
-            right: 20,
-            top: 2,
-            icon: 'circle',
-            itemWidth: 9,
-            itemHeight: 9,
-            textStyle: { color: '#334155', fontSize: 13, fontWeight: 600 },
-          },
-          grid: { top: 38, right: 25, bottom: 25, left: 45 },
-          xAxis: {
-            type: 'time',
-            axisLabel: { color: '#94a3b8', fontSize: 11 },
-            splitLine: { show: false },
-          },
-          yAxis: {
-            type: 'value',
-            min: 0,
-            max: 100,
-            position: 'left',
-            axisLabel: { color: '#94a3b8', fontSize: 11, formatter: '{value}%' },
-            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
-          },
-          series: [
-            {
-              name: 'CPU',
-              type: 'line',
-              smooth: true,
-              showSymbol: false,
-              data: cpuTrendRes,
-              itemStyle: { color: '#3b82f6' }, // 蓝色
-              areaStyle: {
-                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: 'rgba(59, 130, 246, 0.25)' },
-                  { offset: 1, color: 'rgba(59, 130, 246, 0.01)' },
-                ]),
-              },
-            },
-            {
-              name: '内存',
-              type: 'line',
-              smooth: true,
-              showSymbol: false,
-              data: Array.isArray(memTrendRes) ? memTrendRes : [],
-              itemStyle: { color: '#10b981' }, // 翠绿色
-              areaStyle: {
-                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: 'rgba(16, 185, 129, 0.20)' },
-                  { offset: 1, color: 'rgba(16, 185, 129, 0.01)' },
-                ]),
-              },
-            },
-          ],
-        });
-      }
+      // 趋势数据先进缓存再重绘：主题切换走 applyTrendOption，不需要重新请求 Prometheus
+      trendData.current = {
+        cpu: Array.isArray(cpuTrendRes) ? cpuTrendRes : [],
+        mem: Array.isArray(memTrendRes) ? memTrendRes : [],
+        memTotalGb: overviewRes?.mem_total_gb ?? 0,
+      };
+      applyTrendOption();
     } catch (err) {
       console.error('获取监控数据失败:', err);
     } finally {
@@ -214,6 +239,11 @@ export function SystemMonitorPanel() {
   useEffect(() => {
     fetchData();
   }, [selectedHost, timeRange]);
+
+  // 主题切换：用缓存数据重绘，配色跟随 chart-tokens
+  useEffect(() => {
+    applyTrendOption();
+  }, [theme]);
 
   // 初始化图表实例
   useEffect(() => {
@@ -379,7 +409,7 @@ export function SystemMonitorPanel() {
               alignItems: 'center',
               gap: 5,
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               border: 'none',
               borderRadius: 6,
               padding: '6px 12px',
@@ -398,7 +428,7 @@ export function SystemMonitorPanel() {
       {/* 4 个主机概览状态卡片 */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(59, 130, 246, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3b82f6' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(59, 130, 246, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--info)' }}>
             <Cpu size={22} />
           </div>
           <div>
@@ -408,7 +438,7 @@ export function SystemMonitorPanel() {
         </div>
 
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(16, 185, 129, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(16, 185, 129, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--success)' }}>
             <Activity size={22} />
           </div>
           <div>
@@ -418,7 +448,7 @@ export function SystemMonitorPanel() {
         </div>
 
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(245, 158, 11, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(245, 158, 11, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--warning)' }}>
             <HardDrive size={22} />
           </div>
           <div>
@@ -428,7 +458,7 @@ export function SystemMonitorPanel() {
         </div>
 
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(139, 92, 246, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8b5cf6' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(139, 92, 246, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--violet)' }}>
             <TrendingUp size={22} />
           </div>
           <div>
@@ -636,12 +666,12 @@ export function SystemMonitorPanel() {
                           {c.name}
                         </div>
                       </td>
-                      <td style={{ padding: '8px 12px', fontWeight: 600, color: isHighCpu ? '#ef4444' : 'var(--text-primary)' }}>
+                      <td style={{ padding: '8px 12px', fontWeight: 600, color: isHighCpu ? 'var(--error)' : 'var(--text-primary)' }}>
                         {c.cpu_max}%
                       </td>
                       <td style={{ padding: '8px 12px', color: 'var(--text-primary)' }}>{c.cpu_avg}%</td>
                       <td style={{ padding: '8px 12px', color: 'var(--text-secondary)' }}>{c.cpu_current}%</td>
-                      <td style={{ padding: '8px 12px', fontWeight: 600, color: isHighMem ? '#f59e0b' : 'var(--text-primary)' }}>
+                      <td style={{ padding: '8px 12px', fontWeight: 600, color: isHighMem ? 'var(--warning)' : 'var(--text-primary)' }}>
                         {c.rss_max_mb} MB
                       </td>
                       <td style={{ padding: '8px 12px', color: 'var(--text-primary)' }}>{c.rss_avg_mb} MB</td>

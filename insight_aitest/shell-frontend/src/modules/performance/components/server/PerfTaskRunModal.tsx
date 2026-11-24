@@ -407,12 +407,12 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                       : 'rgba(239,68,68,0.12)',
                   color:
                     running
-                      ? '#3b82f6'
+                      ? 'var(--info)'
                       : finalStatus === 'completed'
-                      ? '#10b981'
+                      ? 'var(--success)'
                       : finalStatus === 'stopped'
-                      ? '#f59e0b'
-                      : '#ef4444',
+                      ? 'var(--warning)'
+                      : 'var(--error)',
                 }}
               >
                 {running ? '执行中...' : finalStatus === 'completed' ? '已完成' : finalStatus === 'stopped' ? '已停止' : '执行失败'}
@@ -564,7 +564,7 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                 borderRadius: 4,
                 border: '1px solid var(--border)',
                 background: 'var(--bg-base)',
-                color: copied ? '#10b981' : 'var(--text-secondary)',
+                color: copied ? 'var(--success)' : 'var(--text-secondary)',
                 fontSize: 11,
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -605,8 +605,8 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                   padding: '0 14px',
                   borderRadius: 4,
                   border: 'none',
-                  background: '#10b981',
-                  color: '#fff',
+                  background: 'var(--success)',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -616,7 +616,7 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                   boxShadow: '0 1px 3px rgba(16, 185, 129, 0.3)',
                 }}
               >
-                <Play size={12} fill="#fff" />
+                <Play size={12} fill="var(--text-on-accent)" />
                 开始运行
               </button>
             ) : running ? (
@@ -628,8 +628,8 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                   padding: '0 12px',
                   borderRadius: 4,
                   border: 'none',
-                  background: '#ef4444',
-                  color: '#fff',
+                  background: 'var(--error)',
+                  color: 'var(--text-on-accent)',
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: stopping ? 'not-allowed' : 'pointer',
@@ -639,7 +639,7 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                   opacity: stopping ? 0.6 : 1,
                 }}
               >
-                <Square size={11} fill="#fff" />
+                <Square size={11} fill="var(--text-on-accent)" />
                 {stopping ? '停止中...' : '终止压测'}
               </button>
             ) : null}
@@ -651,8 +651,8 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
           ref={terminalRef}
           style={{
             flex: 1,
-            background: '#090d16',
-            color: '#e2e8f0',
+            background: 'var(--console-bg)',
+            color: 'var(--console-fg)',
             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
             fontSize: 11.5,
             lineHeight: 1.5,
@@ -678,8 +678,8 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                     }}
                   >
                     <Layers size={17} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-                    <div style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.5 }}>
-                      请确认上方<strong style={{ color: '#fff' }}>「执行环境」</strong>与<strong style={{ color: '#fff' }}>「运行模式」</strong>，点击右上角<strong style={{ color: '#10b981' }}>「开始运行」</strong>启动性能测试
+                    <div style={{ fontSize: 12, color: 'var(--console-fg)', lineHeight: 1.5 }}>
+                      请确认上方<strong style={{ color: 'var(--text-on-accent)' }}>「执行环境」</strong>与<strong style={{ color: 'var(--text-on-accent)' }}>「运行模式」</strong>，点击右上角<strong style={{ color: 'var(--success)' }}>「开始运行」</strong>启动性能测试
                     </div>
                   </div>
 
@@ -697,8 +697,8 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Terminal size={14} color="#38bdf8" />
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Terminal size={14} color="var(--info)" />
                         调度执行命令预览
                       </div>
                       <button
@@ -707,7 +707,7 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                           background: 'rgba(56, 189, 248, 0.1)',
                           border: '1px solid rgba(56, 189, 248, 0.25)',
                           borderRadius: 4,
-                          color: cmdCopied ? '#10b981' : '#38bdf8',
+                          color: cmdCopied ? 'var(--success)' : 'var(--info)',
                           fontSize: 11,
                           cursor: 'pointer',
                           display: 'inline-flex',
@@ -724,13 +724,13 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
 
                     <div
                       style={{
-                        background: '#030712',
+                        background: 'var(--console-bg-deep)',
                         border: '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: 6,
                         padding: '10px 12px',
                         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                         fontSize: 11.5,
-                        color: '#38bdf8',
+                        color: 'var(--console-info)',
                         lineHeight: 1.6,
                         wordBreak: 'break-all',
                         maxHeight: 140,
@@ -740,13 +740,13 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                       {commandPreview || '正在生成调度执行命令预览...'}
                     </div>
 
-                    <div style={{ fontSize: 11, color: '#94a3b8' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                       启动压测时将执行上述命令，并通过动态参数 <code>-J</code> 实时透传覆盖脚本配置。
                     </div>
                   </div>
                 </div>
               ) : (
-                <div style={{ color: '#64748b', fontStyle: 'italic', textAlign: 'center', margin: 'auto' }}>
+                <div style={{ color: 'var(--console-dim)', fontStyle: 'italic', textAlign: 'center', margin: 'auto' }}>
                   正在初始化压测引擎与日志管道...
                 </div>
               )}
@@ -760,7 +760,7 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                 <div
                   key={idx}
                   style={{
-                    color: isErr ? '#f87171' : isWarn ? '#fbbf24' : isSummary ? '#38bdf8' : '#e2e8f0',
+                    color: isErr ? 'var(--console-err)' : isWarn ? 'var(--console-warn)' : isSummary ? 'var(--console-info)' : 'var(--console-fg)',
                   }}
                 >
                   {line}
@@ -791,7 +791,7 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
               </div>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>错误率: </span>
-                <strong style={{ color: (runSummary.error_rate || 0) > 0 ? '#ef4444' : '#10b981' }}>
+                <strong style={{ color: (runSummary.error_rate || 0) > 0 ? 'var(--error)' : 'var(--success)' }}>
                   {runSummary.error_rate || 0}%
                 </strong>
               </div>
@@ -822,7 +822,7 @@ export const PerfTaskRunModal: React.FC<PerfTaskRunModalProps> = ({
                   borderRadius: 5,
                   border: 'none',
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',

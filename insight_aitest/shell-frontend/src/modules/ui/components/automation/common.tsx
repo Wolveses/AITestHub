@@ -27,7 +27,7 @@ export function Btn({
       color: 'var(--text-primary)',
       border: '1px solid var(--border-strong)',
     },
-    primary: { background: 'var(--accent)', color: '#fff', border: 'none' },
+    primary: { background: 'var(--accent)', color: 'var(--text-on-accent)', border: 'none' },
     danger: {
       background: 'transparent',
       color: 'var(--error)',

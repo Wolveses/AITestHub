@@ -16,25 +16,25 @@ const METHODS = ['', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 function methodColor(method: string) {
   switch (method.toUpperCase()) {
     case 'GET':
-      return '#3b82f6';
+      return 'var(--info)';
     case 'POST':
-      return '#16a34a';
+      return 'var(--success)';
     case 'PUT':
-      return '#d97706';
+      return 'var(--warning)';
     case 'PATCH':
-      return '#a855f7';
+      return 'var(--violet)';
     case 'DELETE':
-      return '#dc2626';
+      return 'var(--error)';
     default:
       return 'var(--text-secondary)';
   }
 }
 
 function statusColor(status: number) {
-  if (status < 300) return '#16a34a';
-  if (status < 400) return '#3b82f6';
-  if (status < 500) return '#d97706';
-  return '#dc2626';
+  if (status < 300) return 'var(--success)';
+  if (status < 400) return 'var(--info)';
+  if (status < 500) return 'var(--warning)';
+  return 'var(--error)';
 }
 
 function pretty(value: unknown): string {
@@ -484,7 +484,7 @@ export function AssetsTab() {
                     </span>
                     {it.is_noise && <span>{t('api.noiseTag')}</span>}
                     {aiRunning
-                      ? <span style={{ color: '#d97706', fontWeight: 600 }}>{t('api.aiRowRunning')}</span>
+                      ? <span style={{ color: 'var(--warning)', fontWeight: 600 }}>{t('api.aiRowRunning')}</span>
                       : (it.ai_meta || aiDone) && <span>{t('api.aiTag')}</span>}
                   </div>
                 </div>
@@ -495,7 +495,7 @@ export function AssetsTab() {
           <div style={{ padding: '6px 12px', borderTop: '1px solid var(--bg-card)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
             <span>{t('api.totalAssets', { total })}</span>
             {progress?.status === 'running' && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--warning)' }}>
                 <Loader2 size={12} className="animate-spin" />
                 {t('api.aiAutoRunning', { done: progress.done + progress.failed, total: progress.total })}
               </span>
@@ -510,7 +510,7 @@ export function AssetsTab() {
           <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--bg-card)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 13, flex: 1, minWidth: 80 }}>{selected ? `${selected.method} ${selected.path_template || selected.path}` : t('api.selectAsset')}</span>
             {progress?.status === 'running' && selected && progress.pending_ids.includes(selected.id) && (
-              <span style={{ fontSize: 11, color: '#d97706', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ fontSize: 11, color: 'var(--warning)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <Loader2 size={11} className="animate-spin" /> {t('api.aiEnhancingDetail')}
               </span>
             )}
@@ -617,7 +617,7 @@ export function AssetsTab() {
                 />
                 <button
                   style={{
-                    background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 4,
+                    background: 'var(--accent)', color: 'var(--text-on-accent)', border: 'none', borderRadius: 4,
                     padding: '5px 16px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4,
                     cursor: sending ? 'not-allowed' : 'pointer', opacity: sending ? 0.6 : 1,
                   }}
@@ -715,14 +715,14 @@ export function AssetsTab() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12 }}>
                     <span style={{ color: 'var(--text-secondary)' }}>{t('api.response')}</span>
                     <span style={{
-                      background: statusColor(debugResp.status), color: '#fff',
+                      background: statusColor(debugResp.status), color: 'var(--text-on-accent)',
                       borderRadius: 4, padding: '1px 8px', fontWeight: 700,
                     }}>{debugResp.status}</span>
                     <span style={{ color: 'var(--text-muted)' }}>{debugResp.content_type}</span>
                     <span style={{ color: 'var(--text-muted)' }}>
                       {t('api.debugElapsed', { ms: debugResp.elapsed_ms, size: debugResp.size })}
                     </span>
-                    {debugResp.truncated && <span style={{ color: '#d97706' }}>{t('api.debugTruncated')}</span>}
+                    {debugResp.truncated && <span style={{ color: 'var(--warning)' }}>{t('api.debugTruncated')}</span>}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace', wordBreak: 'break-all' }}>
                     {debugResp.url}

@@ -10,9 +10,9 @@ import { Btn } from './common';
 
 const STAGE_META: Record<string, { label: string; color: string }> = {
   waiting: { label: '等待 Agent', color: 'var(--text-muted)' },
-  generating: { label: '生成中', color: '#0ea5e9' },
+  generating: { label: '生成中', color: 'var(--info)' },
   validated: { label: '已校验', color: 'var(--accent)' },
-  dry_run_ok: { label: '试跑通过', color: '#22c55e' },
+  dry_run_ok: { label: '试跑通过', color: 'var(--success)' },
 };
 
 function relTime(iso: string | null): string {

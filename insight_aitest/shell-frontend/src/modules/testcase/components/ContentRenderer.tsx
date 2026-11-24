@@ -36,7 +36,7 @@ export function ContentRenderer({ type, content }: {
                   padding: '1px 6px',
                   borderRadius: 4,
                   background: st.kind === 'assert' ? 'rgba(16,185,129,0.12)' : 'rgba(59,130,246,0.12)',
-                  color: st.kind === 'assert' ? '#10b981' : '#3b82f6',
+                  color: st.kind === 'assert' ? 'var(--success)' : 'var(--info)',
                   fontWeight: 600,
                 }}
               >

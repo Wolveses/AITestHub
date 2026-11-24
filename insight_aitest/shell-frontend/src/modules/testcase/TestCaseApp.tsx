@@ -101,7 +101,7 @@ export function TestCaseApp() {
             padding: '7px 14px',
             borderRadius: 6,
             background: 'var(--accent)',
-            color: '#fff',
+            color: 'var(--text-on-accent)',
             border: 'none',
             fontSize: 13,
             fontWeight: 500,

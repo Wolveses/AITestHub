@@ -406,7 +406,7 @@ export function PerfTaskList() {
                 borderRadius: 6,
                 border: 'none',
                 background: 'var(--accent)',
-                color: '#fff',
+                color: 'var(--text-on-accent)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -487,10 +487,10 @@ export function PerfTaskList() {
                   <tbody>
                     {tasks.map((task) => {
                       const statusMap: Record<string, { label: string; bg: string; color: string }> = {
-                        running: { label: '运行中', bg: 'rgba(59,130,246,0.12)', color: '#3b82f6' },
-                        completed: { label: '已完成', bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
-                        failed: { label: '执行失败', bg: 'rgba(239,68,68,0.12)', color: '#ef4444' },
-                        stopped: { label: '已停止', bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+                        running: { label: '运行中', bg: 'rgba(59,130,246,0.12)', color: 'var(--info)' },
+                        completed: { label: '已完成', bg: 'rgba(16,185,129,0.12)', color: 'var(--success)' },
+                        failed: { label: '执行失败', bg: 'rgba(239,68,68,0.12)', color: 'var(--error)' },
+                        stopped: { label: '已停止', bg: 'rgba(245,158,11,0.12)', color: 'var(--warning)' },
                         idle: { label: '空闲', bg: 'var(--bg-base)', color: 'var(--text-muted)' },
                       };
                       const statusInfo = statusMap[task.last_status || 'idle'] || statusMap.idle;
@@ -540,9 +540,9 @@ export function PerfTaskList() {
                         <td style={{ padding: '12px 14px', fontSize: 12 }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             {task.engine_type === 'builtin' ? (
-                              <span style={{ color: '#10b981', fontWeight: 500 }}>内置 Python 异步</span>
+                              <span style={{ color: 'var(--success)', fontWeight: 500 }}>内置 Python 异步</span>
                             ) : (
-                              <span style={{ color: '#f59e0b', fontWeight: 500 }}>本地 JMeter CLI</span>
+                              <span style={{ color: 'var(--warning)', fontWeight: 500 }}>本地 JMeter CLI</span>
                             )}
                             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                               {task.exec_mode === 'distributed'
@@ -602,7 +602,7 @@ export function PerfTaskList() {
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: task.last_status === 'running' ? 'var(--text-muted)' : '#10b981',
+                                color: task.last_status === 'running' ? 'var(--text-muted)' : 'var(--success)',
                                 cursor: task.last_status === 'running' ? 'not-allowed' : 'pointer',
                                 padding: 5,
                                 borderRadius: 4,
@@ -900,12 +900,12 @@ export function PerfTaskList() {
                                   ? 'rgba(245, 158, 11, 0.1)'
                                   : 'rgba(239, 68, 68, 0.1)',
                                 color: isCompleted
-                                  ? '#10b981'
+                                  ? 'var(--success)'
                                   : isRunning
                                   ? 'var(--accent)'
                                   : isStopped
-                                  ? '#f59e0b'
-                                  : '#ef4444',
+                                  ? 'var(--warning)'
+                                  : 'var(--error)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
@@ -939,7 +939,7 @@ export function PerfTaskList() {
                             style={{
                               padding: '12px 12px',
                               fontWeight: 600,
-                              color: (run.error_rate || 0) > 0 ? '#ef4444' : '#10b981',
+                              color: (run.error_rate || 0) > 0 ? 'var(--error)' : 'var(--success)',
                             }}
                           >
                             {run.error_rate || 0}%
@@ -1002,7 +1002,7 @@ export function PerfTaskList() {
                                   borderRadius: 4,
                                   border: '1px solid var(--border)',
                                   background: 'transparent',
-                                  color: '#ef4444',
+                                  color: 'var(--error)',
                                   fontSize: 11,
                                   cursor: 'pointer',
                                 }}
@@ -1099,7 +1099,7 @@ export function PerfTaskList() {
               >
                 <div>
                   <label style={{ color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                    任务名称 <span style={{ color: '#ef4444' }}>*</span>
+                    任务名称 <span style={{ color: 'var(--error)' }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -1281,7 +1281,7 @@ export function PerfTaskList() {
                                   width: 7,
                                   height: 7,
                                   borderRadius: '50%',
-                                  background: node.status === 'online' ? '#10b981' : '#94a3b8',
+                                  background: node.status === 'online' ? 'var(--success)' : 'var(--text-muted)',
                                 }}
                                 title={node.status === 'online' ? '在线' : '离线'}
                               />
@@ -1532,7 +1532,7 @@ export function PerfTaskList() {
                               style={{
                                 background: 'none',
                                 border: 'none',
-                                color: '#ef4444',
+                                color: 'var(--error)',
                                 cursor: 'pointer',
                                 padding: 2,
                                 display: 'flex',
@@ -1614,7 +1614,7 @@ export function PerfTaskList() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Terminal size={14} color="#38bdf8" />
+                    <Terminal size={14} color="var(--info)" />
                     调度执行命令实时预览
                   </div>
                   <button
@@ -1629,7 +1629,7 @@ export function PerfTaskList() {
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: createCopied ? '#10b981' : 'var(--accent)',
+                      color: createCopied ? 'var(--success)' : 'var(--accent)',
                       fontSize: 11,
                       cursor: 'pointer',
                       display: 'flex',
@@ -1644,13 +1644,13 @@ export function PerfTaskList() {
                 </div>
                 <div
                   style={{
-                    background: '#090d16',
+                    background: 'var(--console-bg)',
                     border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: 6,
                     padding: '10px 14px',
                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                     fontSize: 11,
-                    color: '#38bdf8',
+                    color: 'var(--console-info)',
                     lineHeight: 1.5,
                     wordBreak: 'break-all',
                     maxHeight: 80,
@@ -1695,7 +1695,7 @@ export function PerfTaskList() {
                   borderRadius: 6,
                   border: 'none',
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',

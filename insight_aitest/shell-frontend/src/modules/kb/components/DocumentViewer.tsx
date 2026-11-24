@@ -153,7 +153,7 @@ export function DocumentViewer({ doc, open, onOpenChange }: DocumentViewerProps)
                   ...toolBtnStyle(false),
                   textDecoration: 'none',
                   display: 'inline-flex',
-                  color: '#2563eb',
+                  color: 'var(--info)',
                   fontWeight: 500,
                   fontSize: 12,
                   gap: 3,

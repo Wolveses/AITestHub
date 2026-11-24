@@ -297,11 +297,11 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                           : 'rgba(59, 130, 246, 0.1)',
                       color:
                         report.status === 'completed'
-                          ? '#10b981'
+                          ? 'var(--success)'
                           : report.status === 'stopped'
-                          ? '#f59e0b'
+                          ? 'var(--warning)'
                           : report.status === 'failed'
-                          ? '#ef4444'
+                          ? 'var(--error)'
                           : 'var(--accent)',
                     }}
                   >
@@ -371,7 +371,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                   style={{
                     fontSize: 18,
                     fontWeight: 700,
-                    color: (report.error_rate || 0) > 0 ? '#ef4444' : '#10b981',
+                    color: (report.error_rate || 0) > 0 ? 'var(--error)' : 'var(--success)',
                     marginTop: 2,
                   }}
                 >
@@ -517,7 +517,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                       gap: 4,
                     }}
                   >
-                    {copiedJtl ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+                    {copiedJtl ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
                     {copiedJtl ? '已复制' : '复制 JTL'}
                   </button>
                   <button
@@ -557,7 +557,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                     gap: 4,
                   }}
                 >
-                  {copiedLog ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+                  {copiedLog ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
                   {copiedLog ? '已复制' : '复制日志'}
                 </button>
               )}
@@ -604,7 +604,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                     padding: '1px 6px',
                                     borderRadius: 4,
                                     background: 'rgba(168, 85, 247, 0.1)',
-                                    color: '#a855f7',
+                                    color: 'var(--violet)',
                                     fontWeight: 600,
                                     border: '1px solid rgba(168, 85, 247, 0.25)',
                                   }}
@@ -618,7 +618,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                     padding: '1px 6px',
                                     borderRadius: 4,
                                     background: 'rgba(59, 130, 246, 0.08)',
-                                    color: '#3b82f6',
+                                    color: 'var(--info)',
                                     fontWeight: 500,
                                     border: '1px solid rgba(59, 130, 246, 0.2)',
                                   }}
@@ -630,10 +630,10 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                             </div>
                           </td>
                           <td style={{ padding: '10px 12px' }}>{row.samples}</td>
-                          <td style={{ padding: '10px 12px', color: row.failed > 0 ? '#ef4444' : 'inherit' }}>
+                          <td style={{ padding: '10px 12px', color: row.failed > 0 ? 'var(--error)' : 'inherit' }}>
                             {row.failed}
                           </td>
-                          <td style={{ padding: '10px 12px', color: row.error_rate > 0 ? '#ef4444' : '#10b981', fontWeight: 600 }}>
+                          <td style={{ padding: '10px 12px', color: row.error_rate > 0 ? 'var(--error)' : 'var(--success)', fontWeight: 600 }}>
                             {row.error_rate}%
                           </td>
                           <td style={{ padding: '10px 12px', fontWeight: 600 }}>{row.avg_rt}</td>
@@ -673,7 +673,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                           padding: '3px 10px',
                           border: 'none',
                           background: filterSuccess === 'all' ? 'var(--accent)' : 'var(--bg-card)',
-                          color: filterSuccess === 'all' ? '#fff' : 'var(--text-primary)',
+                          color: filterSuccess === 'all' ? 'var(--text-on-accent)' : 'var(--text-primary)',
                           fontSize: 11,
                           cursor: 'pointer',
                         }}
@@ -685,8 +685,8 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                         style={{
                           padding: '3px 10px',
                           border: 'none',
-                          background: filterSuccess === 'success' ? '#10b981' : 'var(--bg-card)',
-                          color: filterSuccess === 'success' ? '#fff' : 'var(--text-primary)',
+                          background: filterSuccess === 'success' ? 'var(--success)' : 'var(--bg-card)',
+                          color: filterSuccess === 'success' ? 'var(--text-on-accent)' : 'var(--text-primary)',
                           fontSize: 11,
                           cursor: 'pointer',
                         }}
@@ -698,8 +698,8 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                         style={{
                           padding: '3px 10px',
                           border: 'none',
-                          background: filterSuccess === 'failed' ? '#ef4444' : 'var(--bg-card)',
-                          color: filterSuccess === 'failed' ? '#fff' : 'var(--text-primary)',
+                          background: filterSuccess === 'failed' ? 'var(--error)' : 'var(--bg-card)',
+                          color: filterSuccess === 'failed' ? 'var(--text-on-accent)' : 'var(--text-primary)',
                           fontSize: 11,
                           cursor: 'pointer',
                         }}
@@ -811,7 +811,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                           height: 18,
                                           borderRadius: 4,
                                           background: 'rgba(168, 85, 247, 0.12)',
-                                          color: '#a855f7',
+                                          color: 'var(--violet)',
                                           cursor: 'pointer',
                                         }}
                                         title={isTxOpen ? '收起子采样' : '展开子采样'}
@@ -827,7 +827,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                           padding: '1px 6px',
                                           borderRadius: 4,
                                           background: 'rgba(168, 85, 247, 0.12)',
-                                          color: '#9333ea',
+                                          color: 'var(--violet)',
                                           fontWeight: 600,
                                           border: '1px solid rgba(168, 85, 247, 0.25)',
                                         }}
@@ -841,7 +841,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                           padding: '1px 6px',
                                           borderRadius: 4,
                                           background: 'rgba(59, 130, 246, 0.08)',
-                                          color: '#3b82f6',
+                                          color: 'var(--info)',
                                           fontWeight: 500,
                                           border: '1px solid rgba(59, 130, 246, 0.2)',
                                         }}
@@ -869,9 +869,9 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                         ? 'rgba(239, 68, 68, 0.1)'
                                         : 'rgba(156, 163, 175, 0.1)',
                                       color: String(node.responseCode).startsWith('2')
-                                        ? '#10b981'
+                                        ? 'var(--success)'
                                         : node.responseCode
-                                        ? '#ef4444'
+                                        ? 'var(--error)'
                                         : 'var(--text-muted)',
                                       fontSize: 11,
                                     }}
@@ -881,11 +881,11 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                 </td>
                                 <td style={{ padding: '9px 12px' }}>
                                   {node.success ? (
-                                    <span style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+                                    <span style={{ color: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
                                       <CheckCircle2 size={13} /> Success
                                     </span>
                                   ) : (
-                                    <span style={{ color: '#ef4444', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+                                    <span style={{ color: 'var(--error)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
                                       <XCircle size={13} /> Failed
                                     </span>
                                   )}
@@ -929,7 +929,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                         </div>
                                       )}
                                       {node.failureMessage && (
-                                        <div style={{ color: '#ef4444' }}>
+                                        <div style={{ color: 'var(--error)' }}>
                                           <strong>失败断言/异常信息: </strong>
                                           <span>{node.failureMessage}</span>
                                         </div>
@@ -974,7 +974,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                                 padding: '1px 5px',
                                                 borderRadius: 4,
                                                 background: 'rgba(59, 130, 246, 0.08)',
-                                                color: '#3b82f6',
+                                                color: 'var(--info)',
                                                 border: '1px solid rgba(59, 130, 246, 0.2)',
                                               }}
                                             >
@@ -993,7 +993,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                               background: String(child.responseCode).startsWith('2')
                                                 ? 'rgba(16, 185, 129, 0.1)'
                                                 : 'rgba(239, 68, 68, 0.1)',
-                                              color: String(child.responseCode).startsWith('2') ? '#10b981' : '#ef4444',
+                                              color: String(child.responseCode).startsWith('2') ? 'var(--success)' : 'var(--error)',
                                               fontSize: 11,
                                             }}
                                           >
@@ -1002,11 +1002,11 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                         </td>
                                         <td style={{ padding: '8px 12px' }}>
                                           {child.success ? (
-                                            <span style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+                                            <span style={{ color: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
                                               <CheckCircle2 size={12} /> Success
                                             </span>
                                           ) : (
-                                            <span style={{ color: '#ef4444', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+                                            <span style={{ color: 'var(--error)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
                                               <XCircle size={12} /> Failed
                                             </span>
                                           )}
@@ -1049,7 +1049,7 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                                                 </div>
                                               )}
                                               {child.failureMessage && (
-                                                <div style={{ color: '#ef4444' }}>
+                                                <div style={{ color: 'var(--error)' }}>
                                                   <strong>失败断言/异常信息: </strong>
                                                   <span>{child.failureMessage}</span>
                                                 </div>
@@ -1082,15 +1082,15 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                   style={{
                     flex: 1,
                     margin: 0,
-                    background: '#090d16',
-                    color: '#e2e8f0',
+                    background: 'var(--console-bg)',
+                    color: 'var(--console-fg)',
                     fontFamily: 'Consolas, Monaco, monospace',
                     fontSize: 12,
                     lineHeight: 1.5,
                     padding: 16,
                     borderRadius: 8,
                     overflow: 'auto',
-                    border: '1px solid #1e293b',
+                    border: '1px solid var(--console-border)',
                   }}
                 >
                   {report.jtl_content || '暂无 JTL 原文内容'}
@@ -1105,15 +1105,15 @@ export const JtlReportModal: React.FC<JtlReportModalProps> = ({
                   style={{
                     flex: 1,
                     margin: 0,
-                    background: '#090d16',
-                    color: '#38bdf8',
+                    background: 'var(--console-bg)',
+                    color: 'var(--console-info)',
                     fontFamily: 'Consolas, Monaco, monospace',
                     fontSize: 12,
                     lineHeight: 1.6,
                     padding: 16,
                     borderRadius: 8,
                     overflow: 'auto',
-                    border: '1px solid #1e293b',
+                    border: '1px solid var(--console-border)',
                   }}
                 >
                   {report.console_output || '暂无执行控制台输出日志'}

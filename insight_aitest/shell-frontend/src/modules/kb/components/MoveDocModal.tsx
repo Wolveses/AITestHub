@@ -147,7 +147,7 @@ export function MoveDocModal({ doc, open, onOpenChange }: MoveDocModalProps) {
               borderRadius: 6,
               border: 'none',
               background: 'var(--primary, #3b82f6)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               cursor: saving ? 'not-allowed' : 'pointer',
               fontSize: 13,
               fontWeight: 500,

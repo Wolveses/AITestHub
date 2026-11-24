@@ -435,7 +435,7 @@ export function CreateScenarioModal({ open, onClose, projectId, onSuccess }: Cre
                     borderRadius: 6,
                     border: 'none',
                     background: 'var(--accent)',
-                    color: '#fff',
+                    color: 'var(--text-on-accent)',
                     fontSize: 13,
                     fontWeight: 600,
                     cursor: generating ? 'not-allowed' : 'pointer',
@@ -521,7 +521,7 @@ export function CreateScenarioModal({ open, onClose, projectId, onSuccess }: Cre
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Check size={16} style={{ color: '#10b981' }} />
+                  <Check size={16} style={{ color: 'var(--success)' }} />
                   <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>
                     JMX 脚本已就绪 ({Math.round(jmxContent.length / 1024)} KB)
                   </strong>
@@ -567,7 +567,7 @@ export function CreateScenarioModal({ open, onClose, projectId, onSuccess }: Cre
                     style={{
                       marginBottom: 6,
                       fontWeight: 600,
-                      color: debugResult.all_passed ? 'var(--success, #10b981)' : '#ef4444',
+                      color: debugResult.all_passed ? 'var(--success, #10b981)' : 'var(--error)',
                     }}
                   >
                     耗时: {debugResult.total_time_ms}ms · 提取变量: {JSON.stringify(debugResult.context_vars)}
@@ -628,7 +628,7 @@ export function CreateScenarioModal({ open, onClose, projectId, onSuccess }: Cre
               borderRadius: 6,
               border: 'none',
               background: jmxContent ? 'var(--accent)' : 'var(--bg-card)',
-              color: jmxContent ? '#fff' : 'var(--text-muted)',
+              color: jmxContent ? 'var(--text-on-accent)' : 'var(--text-muted)',
               fontSize: 13,
               fontWeight: 600,
               cursor: saving || !jmxContent ? 'not-allowed' : 'pointer',

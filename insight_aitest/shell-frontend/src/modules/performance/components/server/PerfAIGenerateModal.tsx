@@ -346,7 +346,7 @@ export function PerfAIGenerateModal({ open, onClose, projectId, onSuccess }: Per
                       <span
                         style={{
                           fontWeight: 700,
-                          color: step.method === 'POST' ? '#f59e0b' : '#3b82f6',
+                          color: step.method === 'POST' ? 'var(--warning)' : 'var(--info)',
                         }}
                       >
                         {step.method}
@@ -388,7 +388,7 @@ export function PerfAIGenerateModal({ open, onClose, projectId, onSuccess }: Per
 
               {debugResult && (
                 <div style={{ fontSize: 12, padding: 10, borderRadius: 6, background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-                  <div style={{ marginBottom: 6, fontWeight: 600, color: debugResult.all_passed ? 'var(--success, #10b981)' : '#ef4444' }}>
+                  <div style={{ marginBottom: 6, fontWeight: 600, color: debugResult.all_passed ? 'var(--success, #10b981)' : 'var(--error)' }}>
                     调试耗时: {debugResult.total_time_ms}ms · 提取变量: {JSON.stringify(debugResult.context_vars)}
                   </div>
                   {debugResult.steps?.map((ds: any, didx: number) => (
@@ -460,7 +460,7 @@ export function PerfAIGenerateModal({ open, onClose, projectId, onSuccess }: Per
                 borderRadius: 6,
                 border: 'none',
                 background: 'var(--accent)',
-                color: '#fff',
+                color: 'var(--text-on-accent)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: saving ? 'not-allowed' : 'pointer',

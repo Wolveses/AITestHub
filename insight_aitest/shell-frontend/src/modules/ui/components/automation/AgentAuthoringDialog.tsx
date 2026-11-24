@@ -18,9 +18,9 @@ import { Btn, inputStyle } from './common';
 const STAGE_META: Record<string, { label: string; color: string }> = {
   '': { label: '等待本地 Agent', color: 'var(--text-muted)' },
   validated: { label: '已通过校验', color: 'var(--accent)' },
-  dry_run_ok: { label: '试跑通过', color: '#22c55e' },
-  submitted: { label: '已入库', color: '#22c55e' },
-  failed: { label: '未完成', color: '#f97316' },
+  dry_run_ok: { label: '试跑通过', color: 'var(--success)' },
+  submitted: { label: '已入库', color: 'var(--success)' },
+  failed: { label: '未完成', color: 'var(--risk)' },
 };
 
 function stageOf(item: AuthoringStatusItem, submitted: boolean): string {
@@ -33,7 +33,7 @@ function stageOf(item: AuthoringStatusItem, submitted: boolean): string {
 
 const ACTION_META: Record<string, { labelKey: string; fallback: string; color: string }> = {
   create: { labelKey: 'ui.auto.triageCreate', fallback: '新建', color: 'var(--accent)' },
-  fix: { labelKey: 'ui.auto.triageFix', fallback: '修复', color: '#f97316' },
+  fix: { labelKey: 'ui.auto.triageFix', fallback: '修复', color: 'var(--risk)' },
   regenerate: { labelKey: 'ui.auto.triageRegenerate', fallback: '重新生成', color: 'var(--accent)' },
   skip: { labelKey: 'ui.auto.triageSkip', fallback: '跳过', color: 'var(--text-muted)' },
 };
@@ -193,7 +193,7 @@ export function AgentAuthoringDialog({
         </div>
 
         {loading && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('ui.auto.generatingPrompt', '正在生成文案…')}</div>}
-        {error && <div style={{ fontSize: 12, color: '#f87171', marginBottom: 12 }}>{error}</div>}
+        {error && <div style={{ fontSize: 12, color: 'var(--error)', marginBottom: 12 }}>{error}</div>}
 
         {prompt && (
           <>
@@ -249,7 +249,7 @@ export function AgentAuthoringDialog({
               </>
             )}
             {prompt.skipped_case_ids.length > 0 && (
-              <div style={{ fontSize: 11, color: '#fbbf24', marginTop: 6 }}>
+              <div style={{ fontSize: 11, color: 'var(--warning)', marginTop: 6 }}>
                 {t('ui.auto.skippedCases', '以下用例不属于当前项目，已跳过：{{ids}}', { ids: prompt.skipped_case_ids.join(', ') })}
               </div>
             )}
@@ -323,7 +323,7 @@ export function AgentAuthoringDialog({
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {tk.name} <code style={{ color: 'var(--text-muted)' }}>{tk.prefix}</code>
                   </span>
-                  <span style={{ color: tk.active ? '#22c55e' : 'var(--text-muted)', fontSize: 11 }}>
+                  <span style={{ color: tk.active ? 'var(--success)' : 'var(--text-muted)', fontSize: 11 }}>
                     {tk.revoked ? t('ui.auto.tokenRevokedState', '已吊销') : tk.expired ? t('ui.auto.tokenExpired', '已过期') : t('ui.auto.tokenActive', '有效')}
                   </span>
                   <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{(tk.expires_at || '').slice(0, 10)}</span>

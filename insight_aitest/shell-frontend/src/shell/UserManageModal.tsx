@@ -311,7 +311,7 @@ export function UserManageModal({ open, onClose }: { open: boolean; onClose: () 
               borderRadius: 6,
               background: 'rgba(239, 68, 68, 0.1)',
               border: '1px solid rgba(239, 68, 68, 0.25)',
-              color: '#ef4444',
+              color: 'var(--error)',
               fontSize: 13,
             }}
           >
@@ -375,7 +375,7 @@ export function UserManageModal({ open, onClose }: { open: boolean; onClose: () 
                             padding: '2px 6px',
                             borderRadius: 4,
                             background: u.role === 'admin' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(107, 114, 128, 0.12)',
-                            color: u.role === 'admin' ? '#3b82f6' : 'var(--text-secondary)',
+                            color: u.role === 'admin' ? 'var(--info)' : 'var(--text-secondary)',
                             fontWeight: 500,
                           }}
                         >
@@ -389,7 +389,7 @@ export function UserManageModal({ open, onClose }: { open: boolean; onClose: () 
                             padding: '2px 6px',
                             borderRadius: 4,
                             background: u.is_active ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                            color: u.is_active ? 'var(--accent)' : '#ef4444',
+                            color: u.is_active ? 'var(--accent)' : 'var(--error)',
                             fontWeight: 500,
                           }}
                         >
@@ -432,7 +432,7 @@ export function UserManageModal({ open, onClose }: { open: boolean; onClose: () 
                                 borderRadius: 4,
                                 border: '1px solid var(--border)',
                                 background: u.is_active ? 'rgba(239, 68, 68, 0.08)' : 'rgba(16, 185, 129, 0.08)',
-                                color: u.is_active ? '#ef4444' : 'var(--accent)',
+                                color: u.is_active ? 'var(--error)' : 'var(--accent)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -479,7 +479,7 @@ export function UserManageModal({ open, onClose }: { open: boolean; onClose: () 
                                 padding: '4px 10px',
                                 borderRadius: 4,
                                 background: 'var(--accent)',
-                                color: '#fff',
+                                color: 'var(--text-on-accent)',
                                 border: 'none',
                                 fontSize: 12,
                                 cursor: 'pointer',
@@ -572,7 +572,7 @@ export function UserManageModal({ open, onClose }: { open: boolean; onClose: () 
                       padding: '4px 10px',
                       borderRadius: 6,
                       background: 'var(--accent)',
-                      color: '#fff',
+                      color: 'var(--text-on-accent)',
                       border: 'none',
                       fontSize: 12,
                       cursor: 'pointer',
@@ -668,7 +668,7 @@ export function UserManageModal({ open, onClose }: { open: boolean; onClose: () 
                               fontSize: 10,
                               padding: '1px 4px',
                               borderRadius: 3,
-                              color: log.status_code >= 200 && log.status_code < 400 ? 'var(--accent)' : '#ef4444',
+                              color: log.status_code >= 200 && log.status_code < 400 ? 'var(--accent)' : 'var(--error)',
                               background:
                                 log.status_code >= 200 && log.status_code < 400
                                   ? 'rgba(16, 185, 129, 0.1)'

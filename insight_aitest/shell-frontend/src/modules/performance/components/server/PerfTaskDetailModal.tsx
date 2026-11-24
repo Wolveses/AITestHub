@@ -128,10 +128,10 @@ export function PerfTaskDetailModal({
   };
 
   const statusColorMap: Record<string, { bg: string; text: string; label: string }> = {
-    running: { bg: 'rgba(59,130,246,0.12)', text: '#3b82f6', label: '运行中' },
-    completed: { bg: 'rgba(16,185,129,0.12)', text: '#10b981', label: '已完成' },
-    failed: { bg: 'rgba(239,68,68,0.12)', text: '#ef4444', label: '执行失败' },
-    stopped: { bg: 'rgba(245,158,11,0.12)', text: '#f59e0b', label: '已停止' },
+    running: { bg: 'rgba(59,130,246,0.12)', text: 'var(--info)', label: '运行中' },
+    completed: { bg: 'rgba(16,185,129,0.12)', text: 'var(--success)', label: '已完成' },
+    failed: { bg: 'rgba(239,68,68,0.12)', text: 'var(--error)', label: '执行失败' },
+    stopped: { bg: 'rgba(245,158,11,0.12)', text: 'var(--warning)', label: '已停止' },
     idle: { bg: 'var(--bg-base)', text: 'var(--text-muted)', label: '空闲' },
   };
 
@@ -257,7 +257,7 @@ export function PerfTaskDetailModal({
                     style={{
                       marginLeft: 4,
                       fontWeight: 500,
-                      color: task.engine_type === 'builtin' ? '#10b981' : '#f59e0b',
+                      color: task.engine_type === 'builtin' ? 'var(--success)' : 'var(--warning)',
                     }}
                   >
                     {task.engine_type === 'builtin' ? '内置 Python 异步' : '本地 JMeter CLI'}
@@ -410,7 +410,7 @@ export function PerfTaskDetailModal({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: copied ? '#10b981' : 'var(--accent)',
+                      color: copied ? 'var(--success)' : 'var(--accent)',
                       fontSize: 11,
                       cursor: 'pointer',
                       display: 'flex',
@@ -425,13 +425,13 @@ export function PerfTaskDetailModal({
                 </div>
                 <div
                   style={{
-                    background: '#090d16',
+                    background: 'var(--console-bg)',
                     border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: 6,
                     padding: '10px 12px',
                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                     fontSize: 11,
-                    color: '#38bdf8',
+                    color: 'var(--console-info)',
                     lineHeight: 1.5,
                     wordBreak: 'break-all',
                     maxHeight: 110,
@@ -526,7 +526,7 @@ export function PerfTaskDetailModal({
                   borderRadius: 5,
                   border: 'none',
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   display: 'flex',
                   alignItems: 'center',

@@ -115,8 +115,8 @@ export function PerfReportModal({
                   report?.status === 'running'
                     ? 'var(--accent)'
                     : report?.status === 'completed'
-                    ? '#10b981'
-                    : '#ef4444',
+                    ? 'var(--success)'
+                    : 'var(--error)',
               }}
             >
               {report?.status || '加载中...'}
@@ -131,8 +131,8 @@ export function PerfReportModal({
                   padding: '5px 12px',
                   borderRadius: 4,
                   border: 'none',
-                  background: '#ef4444',
-                  color: '#fff',
+                  background: 'var(--error)',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -187,7 +187,7 @@ export function PerfReportModal({
                 style={{
                   fontSize: 20,
                   fontWeight: 700,
-                  color: (report?.error_rate || 0) > 0 ? '#ef4444' : '#10b981',
+                  color: (report?.error_rate || 0) > 0 ? 'var(--error)' : 'var(--success)',
                   marginTop: 4,
                 }}
               >
@@ -246,8 +246,8 @@ export function PerfReportModal({
                     <tr key={smidx} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '8px 12px', fontWeight: 500 }}>{sm.sampler_name}</td>
                       <td style={{ padding: '8px 10px' }}>{sm.samples}</td>
-                      <td style={{ padding: '8px 10px', color: sm.failed > 0 ? '#ef4444' : 'inherit' }}>{sm.failed}</td>
-                      <td style={{ padding: '8px 10px', color: sm.failed > 0 ? '#ef4444' : 'inherit' }}>{sm.error_rate}</td>
+                      <td style={{ padding: '8px 10px', color: sm.failed > 0 ? 'var(--error)' : 'inherit' }}>{sm.failed}</td>
+                      <td style={{ padding: '8px 10px', color: sm.failed > 0 ? 'var(--error)' : 'inherit' }}>{sm.error_rate}</td>
                       <td style={{ padding: '8px 10px', color: 'var(--accent)' }}>{sm.tps}</td>
                       <td style={{ padding: '8px 10px' }}>{sm.avg_rt_ms}ms</td>
                       <td style={{ padding: '8px 10px' }}>{sm.min_rt_ms}ms</td>

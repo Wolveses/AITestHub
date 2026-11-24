@@ -279,10 +279,10 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#10b981',
+                color: 'var(--success)',
               }}
             >
-              <Play size={16} fill="#10b981" />
+              <Play size={16} fill="var(--success)" />
             </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -370,8 +370,8 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
                   padding: '6px 16px',
                   borderRadius: 6,
                   border: 'none',
-                  background: '#10b981',
-                  color: '#fff',
+                  background: 'var(--success)',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -380,7 +380,7 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
                   gap: 6,
                 }}
               >
-                <Play size={13} fill="#fff" /> 开始运行
+                <Play size={13} fill="var(--text-on-accent)" /> 开始运行
               </button>
             ) : (
               <button
@@ -390,8 +390,8 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
                   padding: '6px 16px',
                   borderRadius: 6,
                   border: 'none',
-                  background: '#ef4444',
-                  color: '#fff',
+                  background: 'var(--error)',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: stopping ? 'not-allowed' : 'pointer',
@@ -401,7 +401,7 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
                   gap: 6,
                 }}
               >
-                <Square size={13} fill="#fff" /> {stopping ? '正在停止...' : '停止'}
+                <Square size={13} fill="var(--text-on-accent)" /> {stopping ? '正在停止...' : '停止'}
               </button>
             )}
 
@@ -427,24 +427,24 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
         <div
           style={{
             padding: '8px 16px',
-            background: '#090d16',
-            borderBottom: '1px solid #1e293b',
+            background: 'var(--console-bg)',
+            borderBottom: '1px solid var(--console-border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             fontSize: 12,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#94a3b8' }}>
-            <Terminal size={14} color="#38bdf8" />
-            <span style={{ fontWeight: 600, color: '#f8fafc' }}>实时控制台终端</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--console-muted)' }}>
+            <Terminal size={14} color="var(--console-info)" />
+            <span style={{ fontWeight: 600, color: 'var(--console-fg-strong)' }}>实时控制台终端</span>
             {running && (
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
-                  color: '#38bdf8',
+                  color: 'var(--console-info)',
                   fontSize: 11,
                 }}
               >
@@ -453,7 +453,7 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
                     width: 6,
                     height: 6,
                     borderRadius: '50%',
-                    background: '#38bdf8',
+                    background: 'var(--console-info)',
                     animation: 'pulse 1.5s infinite',
                   }}
                 />
@@ -461,24 +461,24 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
               </span>
             )}
             {finalStatus === 'completed' && (
-              <span style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+              <span style={{ color: 'var(--console-ok)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
                 <CheckCircle2 size={13} /> 已完成
               </span>
             )}
             {finalStatus === 'stopped' && (
-              <span style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
-                <Square size={12} fill="#f59e0b" /> 已停止
+              <span style={{ color: 'var(--console-warn)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+                <Square size={12} fill="var(--console-warn)" /> 已停止
               </span>
             )}
             {finalStatus === 'failed' && (
-              <span style={{ color: '#ef4444', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+              <span style={{ color: 'var(--console-err)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
                 <XCircle size={13} /> 执行异常
               </span>
             )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8', fontSize: 11, cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--console-muted)', fontSize: 11, cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={autoScroll}
@@ -493,7 +493,7 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
               style={{
                 border: 'none',
                 background: 'transparent',
-                color: '#94a3b8',
+                color: 'var(--console-muted)',
                 fontSize: 11,
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -501,7 +501,7 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
                 gap: 4,
               }}
             >
-              {copied ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+              {copied ? <Check size={12} color="var(--console-ok)" /> : <Copy size={12} />}
               {copied ? '已复制' : '复制日志'}
             </button>
 
@@ -511,7 +511,7 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
               style={{
                 border: 'none',
                 background: 'transparent',
-                color: '#94a3b8',
+                color: 'var(--console-muted)',
                 fontSize: 11,
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -529,8 +529,8 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
           ref={terminalRef}
           style={{
             flex: 1,
-            background: '#090d16',
-            color: '#e2e8f0',
+            background: 'var(--console-bg)',
+            color: 'var(--console-fg)',
             fontFamily: 'Consolas, Monaco, "Courier New", monospace',
             fontSize: 12,
             lineHeight: 1.6,
@@ -541,22 +541,22 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
           }}
         >
           {logs.length === 0 ? (
-            <div style={{ color: '#475569', fontStyle: 'italic', padding: '20px 0' }}>
+            <div style={{ color: 'var(--console-dim)', fontStyle: 'italic', padding: '20px 0' }}>
               点击右上角「开始运行」按钮按照脚本内容启动场景，运行期间可随时手动停止。
             </div>
           ) : (
             logs.map((line, idx) => {
-              let color = '#cbd5e1';
+              let color = 'var(--console-fg)';
               if (line.includes('[ERROR]') || line.includes('Err:') || line.includes('Exception')) {
-                color = '#f87171';
+                color = 'var(--console-err)';
               } else if (line.includes('[WARN]') || line.includes('🛑') || line.includes('⏹') || line.includes('手动停止')) {
-                color = '#fbbf24';
+                color = 'var(--console-warn)';
               } else if (line.includes('✅') || line.includes('成功完成') || line.includes('completed')) {
-                color = '#4ade80';
+                color = 'var(--console-ok)';
               } else if (line.includes('🚀') || line.includes('启动') || line.includes('====================')) {
-                color = '#38bdf8';
+                color = 'var(--console-info)';
               } else if (line.includes('summary =') || line.includes('summary +')) {
-                color = '#a78bfa';
+                color = 'var(--console-accent)';
               }
 
               return (
@@ -588,7 +588,7 @@ export const PerfRunModal: React.FC<PerfRunModalProps> = ({
               </div>
               <div style={{ fontSize: 12 }}>
                 <span style={{ color: 'var(--text-muted)' }}>错误率: </span>
-                <strong style={{ color: (runSummary.error_rate || 0) > 0 ? '#ef4444' : '#10b981' }}>
+                <strong style={{ color: (runSummary.error_rate || 0) > 0 ? 'var(--error)' : 'var(--success)' }}>
                   {runSummary.error_rate || 0}%
                 </strong>
               </div>

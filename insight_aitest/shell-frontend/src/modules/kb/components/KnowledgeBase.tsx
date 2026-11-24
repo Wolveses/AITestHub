@@ -43,7 +43,7 @@ function PaginationBar({
     border: '1px solid var(--bg-elevated)',
     borderRadius: 4,
     background: disabled ? 'var(--bg-secondary, #f8fafc)' : 'var(--bg-card)',
-    color: disabled ? '#94a3b8' : 'var(--text-primary)',
+    color: disabled ? 'var(--text-secondary)' : 'var(--text-primary)',
     cursor: disabled ? 'not-allowed' : 'pointer',
   });
 
@@ -69,7 +69,7 @@ function PaginationBar({
                 border: `1px solid ${x === p ? 'var(--primary, #3b82f6)' : 'var(--bg-elevated)'}`,
                 borderRadius: 4,
                 background: x === p ? 'var(--primary, #3b82f6)' : 'var(--bg-card)',
-                color: x === p ? '#fff' : 'var(--text-primary)',
+                color: x === p ? 'var(--text-on-accent)' : 'var(--text-primary)',
                 cursor: 'pointer',
                 minWidth: 26,
               }}
@@ -763,7 +763,7 @@ export function KnowledgeBase() {
               height: 32,
               borderRadius: 6,
               backgroundColor: isDragging ? 'var(--primary, #3b82f6)' : 'var(--bg-elevated, #e2e8f0)',
-              color: isDragging ? '#fff' : 'var(--text-muted, #64748b)',
+              color: isDragging ? 'var(--text-on-accent)' : 'var(--text-muted, #64748b)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -932,12 +932,12 @@ export function KnowledgeBase() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600 }}>
-                  <Globe size={18} style={{ color: '#2563eb' }} />
+                  <Globe size={18} style={{ color: 'var(--info)' }} />
                   同步飞书知识库空间 (Wiki)
                 </div>
                 <button
                   onClick={() => setFeishuModalOpen(false)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: '#999' }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--text-secondary)' }}
                 >
                   ✕
                 </button>
@@ -958,7 +958,7 @@ export function KnowledgeBase() {
                     borderRadius: 6,
                     padding: '10px 12px',
                     fontSize: 12,
-                    color: '#dc2626',
+                    color: 'var(--error)',
                     lineHeight: 1.5,
                   }}
                 >
@@ -968,7 +968,7 @@ export function KnowledgeBase() {
               )}
 
               {loadingSpaces ? (
-                <div style={{ textAlign: 'center', padding: '24px 0', fontSize: 13, color: '#666' }}>
+                <div style={{ textAlign: 'center', padding: '24px 0', fontSize: 13, color: 'var(--text-secondary)' }}>
                   正在连接飞书开放平台获取知识库列表...
                 </div>
               ) : feishuSpaces.length > 0 ? (
@@ -989,7 +989,7 @@ export function KnowledgeBase() {
                     >
                       <div>
                         <div style={{ fontSize: 13, fontWeight: 500 }}>{s.name}</div>
-                        <div style={{ fontSize: 11, color: '#94a3b8' }}>ID: {s.space_id}</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>ID: {s.space_id}</div>
                       </div>
                       <button
                         disabled={syncingFeishu}
@@ -1003,8 +1003,8 @@ export function KnowledgeBase() {
                           }
                         }}
                         style={{
-                          background: '#2563eb',
-                          color: '#fff',
+                          background: 'var(--info)',
+                          color: 'var(--text-on-accent)',
                           border: 'none',
                           borderRadius: 4,
                           padding: '5px 12px',
@@ -1053,8 +1053,8 @@ export function KnowledgeBase() {
                         }
                       }}
                       style={{
-                        background: syncSpaceIdInput.trim() ? '#2563eb' : '#94a3b8',
-                        color: '#fff',
+                        background: syncSpaceIdInput.trim() ? 'var(--info)' : 'var(--track)',
+                        color: 'var(--text-on-accent)',
                         border: 'none',
                         borderRadius: 4,
                         padding: '6px 14px',

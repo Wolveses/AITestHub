@@ -333,7 +333,7 @@ export function ImportToProjectModal({
               borderRadius: 6,
               border: 'none',
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               fontSize: 13,
               fontWeight: 500,
               cursor: saving || targetProjectId === '' ? 'not-allowed' : 'pointer',

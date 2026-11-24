@@ -311,7 +311,7 @@ export function PerfSlaveNodeList() {
               borderRadius: 6,
               border: 'none',
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               fontSize: 12,
               fontWeight: 500,
               cursor: 'pointer',
@@ -403,7 +403,7 @@ export function PerfSlaveNodeList() {
                           node.status === 'online'
                             ? 'rgba(16, 185, 129, 0.12)'
                             : 'rgba(239, 68, 68, 0.12)',
-                        color: node.status === 'online' ? '#10b981' : '#ef4444',
+                        color: node.status === 'online' ? 'var(--success)' : 'var(--error)',
                       }}
                     >
                       {node.status === 'online' ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
@@ -464,7 +464,7 @@ export function PerfSlaveNodeList() {
                         borderRadius: 4,
                         border: '1px solid var(--border)',
                         background: 'var(--bg-base)',
-                        color: '#ef4444',
+                        color: 'var(--error)',
                         fontSize: 11,
                         cursor: 'pointer',
                         display: 'inline-flex',
@@ -537,7 +537,7 @@ export function PerfSlaveNodeList() {
             <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
                 <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                  节点名称 <span style={{ color: '#ef4444' }}>*</span>
+                  节点名称 <span style={{ color: 'var(--error)' }}>*</span>
                 </label>
                 <input
                   type="text"
@@ -560,7 +560,7 @@ export function PerfSlaveNodeList() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                    IP 地址 / 域名 <span style={{ color: '#ef4444' }}>*</span>
+                    IP 地址 / 域名 <span style={{ color: 'var(--error)' }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -638,7 +638,7 @@ export function PerfSlaveNodeList() {
                     gap: 8,
                     background: testPingResult.ok ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
                     border: `1px solid ${testPingResult.ok ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-                    color: testPingResult.ok ? 'var(--success, #22c55e)' : '#ef4444',
+                    color: testPingResult.ok ? 'var(--success, #22c55e)' : 'var(--error)',
                   }}
                 >
                   {testPingResult.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
@@ -707,7 +707,7 @@ export function PerfSlaveNodeList() {
                     borderRadius: 6,
                     border: 'none',
                     background: 'var(--accent)',
-                    color: '#fff',
+                    color: 'var(--text-on-accent)',
                     fontSize: 12,
                     fontWeight: 500,
                     cursor: 'pointer',

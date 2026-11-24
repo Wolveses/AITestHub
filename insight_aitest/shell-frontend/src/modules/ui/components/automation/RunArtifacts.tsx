@@ -99,13 +99,13 @@ export function ImagePreviewOverlay({
         onClick={(e) => e.stopPropagation()}
         style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: '94vw', maxHeight: '94vh' }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#fff', fontSize: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-on-accent)', fontSize: 12 }}>
           <span style={{ flex: 1 }}>{preview.label}</span>
           <a
             href={preview.url}
             target="_blank"
             rel="noreferrer"
-            style={{ color: '#fff', fontSize: 11, textDecoration: 'none', opacity: 0.85 }}
+            style={{ color: 'var(--text-on-accent)', fontSize: 11, textDecoration: 'none', opacity: 0.85 }}
           >
             {t('ui.auto.openOriginal', '新窗口打开')}
           </a>
@@ -117,7 +117,7 @@ export function ImagePreviewOverlay({
               background: 'transparent',
               border: 'none',
               cursor: 'pointer',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               display: 'flex',
               alignItems: 'center',
               padding: 0,
@@ -129,7 +129,7 @@ export function ImagePreviewOverlay({
         <img
           src={preview.url}
           alt={preview.label}
-          style={{ maxWidth: '94vw', maxHeight: '86vh', objectFit: 'contain', borderRadius: 8, background: '#111' }}
+          style={{ maxWidth: '94vw', maxHeight: '86vh', objectFit: 'contain', borderRadius: 8, background: 'var(--bg-elevated)' }}
         />
       </div>
     </div>

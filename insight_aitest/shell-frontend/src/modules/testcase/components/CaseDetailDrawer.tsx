@@ -243,7 +243,7 @@ export function CaseDetailDrawer({ caseId, open, onClose }: CaseDetailDrawerProp
                   fontSize: 12,
                   fontWeight: 500,
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-on-accent)',
                   border: 'none',
                   cursor: 'pointer',
                 }}
@@ -282,7 +282,7 @@ export function CaseDetailDrawer({ caseId, open, onClose }: CaseDetailDrawerProp
                     fontSize: 12,
                     fontWeight: 500,
                     background: 'var(--accent)',
-                    color: '#fff',
+                    color: 'var(--text-on-accent)',
                     border: 'none',
                     cursor: saving ? 'not-allowed' : 'pointer',
                     opacity: saving ? 0.7 : 1,
@@ -863,7 +863,7 @@ function ReadOnlyApiSteps({ content }: { content: ApiContent }) {
                   padding: '2px 6px',
                   borderRadius: 4,
                   background: 'var(--bg-elevated)',
-                  color: st.method === 'GET' ? '#3b82f6' : st.method === 'POST' ? '#10b981' : '#f59e0b',
+                  color: st.method === 'GET' ? 'var(--info)' : st.method === 'POST' ? 'var(--success)' : 'var(--warning)',
                 }}
               >
                 {st.method}

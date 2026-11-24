@@ -63,11 +63,11 @@ const btnStyle = (primary = false, disabled = false): CSSProperties => ({
 
 function methodColor(method: string) {
   switch (method.toUpperCase()) {
-    case 'GET': return '#3b82f6';
-    case 'POST': return '#16a34a';
-    case 'PUT': return '#d97706';
-    case 'PATCH': return '#a855f7';
-    case 'DELETE': return '#dc2626';
+    case 'GET': return 'var(--info)';
+    case 'POST': return 'var(--success)';
+    case 'PUT': return 'var(--warning)';
+    case 'PATCH': return 'var(--violet)';
+    case 'DELETE': return 'var(--error)';
     default: return 'var(--text-secondary)';
   }
 }

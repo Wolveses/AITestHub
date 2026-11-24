@@ -312,7 +312,7 @@ export function TapdSyncModal({ open, onOpenChange, mode = 'bug', onSynced }: Ta
                 borderRadius: 6,
                 padding: '10px 12px',
                 fontSize: 12,
-                color: '#dc2626',
+                color: 'var(--error)',
                 lineHeight: 1.5,
               }}
             >
@@ -329,7 +329,7 @@ export function TapdSyncModal({ open, onOpenChange, mode = 'bug', onSynced }: Ta
                 borderRadius: 6,
                 padding: '8px 12px',
                 fontSize: 12,
-                color: '#dc2626',
+                color: 'var(--error)',
                 lineHeight: 1.5,
                 wordBreak: 'break-word',
               }}
@@ -505,7 +505,7 @@ export function TapdSyncModal({ open, onOpenChange, mode = 'bug', onSynced }: Ta
               borderRadius: 6,
               border: 'none',
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               fontSize: 13,
               fontWeight: 500,
               display: 'inline-flex',

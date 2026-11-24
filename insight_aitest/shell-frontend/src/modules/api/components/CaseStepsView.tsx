@@ -2,11 +2,11 @@ import { useTranslation } from 'react-i18next';
 import type { ApiCase, ApiStep } from '../store/runStore';
 
 const METHOD_COLORS: Record<string, string> = {
-  GET: '#3b82f6',
-  POST: '#16a34a',
-  PUT: '#d97706',
-  PATCH: '#a855f7',
-  DELETE: '#dc2626',
+  GET: 'var(--info)',
+  POST: 'var(--success)',
+  PUT: 'var(--warning)',
+  PATCH: 'var(--violet)',
+  DELETE: 'var(--error)',
 };
 
 function methodColor(method: string) {

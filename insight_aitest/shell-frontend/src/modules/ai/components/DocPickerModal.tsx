@@ -421,7 +421,7 @@ export function DocPickerModal({ open, onClose, selectedDocIds, onConfirm }: Doc
               borderRadius: 6,
               border: 'none',
               background: 'var(--primary, #3b82f6)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               cursor: 'pointer',
               fontWeight: 500,
             }}

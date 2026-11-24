@@ -202,7 +202,7 @@ export function PerfScriptList() {
             borderRadius: 6,
             border: 'none',
             background: 'var(--accent)',
-            color: '#fff',
+            color: 'var(--text-on-accent)',
             fontSize: 13,
             fontWeight: 600,
             cursor: 'pointer',
@@ -511,7 +511,7 @@ export function PerfScriptList() {
                       borderRadius: 6,
                       border: '1px solid var(--border)',
                       background: 'var(--bg-base)',
-                      color: '#ef4444',
+                      color: 'var(--error)',
                       fontSize: 12,
                       cursor: 'pointer',
                       display: 'inline-flex',
@@ -743,7 +743,7 @@ export function PerfScriptList() {
                             gap: 4,
                           }}
                         >
-                          {copied ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+                          {copied ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
                           {copied ? '已复制' : '复制 JMX'}
                         </button>
                         <button
@@ -926,14 +926,14 @@ function SamplerStepCard({ sampler, index }: { sampler: any; index: number }) {
   const method = (sampler.method || 'GET').toUpperCase();
   const methodColor =
     method === 'GET'
-      ? '#10b981'
+      ? 'var(--success)'
       : method === 'POST'
-      ? '#3b82f6'
+      ? 'var(--info)'
       : method === 'PUT'
-      ? '#f59e0b'
+      ? 'var(--warning)'
       : method === 'DELETE'
-      ? '#ef4444'
-      : '#6b7280';
+      ? 'var(--error)'
+      : 'var(--text-secondary)';
 
   const rawBody = sampler.body;
   const hasBody = typeof rawBody === 'string' && rawBody.trim().length > 0;
@@ -1092,7 +1092,7 @@ function SamplerStepCard({ sampler, index }: { sampler: any; index: number }) {
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ color: '#10b981', fontWeight: 600 }}>断言校验:</span>
+          <span style={{ color: 'var(--success)', fontWeight: 600 }}>断言校验:</span>
           {sampler.assertions.map((ass: any, i: number) => (
             <span
               key={i}
@@ -1153,7 +1153,7 @@ function SamplerStepCard({ sampler, index }: { sampler: any; index: number }) {
                       padding: 0,
                     }}
                   >
-                    {copiedBody ? <Check size={11} color="#10b981" /> : <Copy size={11} />}
+                    {copiedBody ? <Check size={11} color="var(--success)" /> : <Copy size={11} />}
                     {copiedBody ? '已复制' : '复制 Body'}
                   </button>
                   <button
@@ -1254,31 +1254,31 @@ function JmxTreeNodeView({ node, level = 0 }: { node: JmxTreeNode; level?: numbe
   // 组件徽章颜色分类
   const getBadgeStyle = (tag: string, testclass: string) => {
     if (tag === 'TestPlan' || testclass === 'TestPlan') {
-      return { bg: 'rgba(59, 130, 246, 0.15)', text: '#3b82f6', border: 'rgba(59, 130, 246, 0.3)' };
+      return { bg: 'rgba(59, 130, 246, 0.15)', text: 'var(--info)', border: 'rgba(59, 130, 246, 0.3)' };
     }
     if (tag.includes('ThreadGroup') || testclass.includes('ThreadGroup')) {
-      return { bg: 'rgba(16, 185, 129, 0.15)', text: '#10b981', border: 'rgba(16, 185, 129, 0.3)' };
+      return { bg: 'rgba(16, 185, 129, 0.15)', text: 'var(--success)', border: 'rgba(16, 185, 129, 0.3)' };
     }
     if (tag.includes('Sampler') || testclass.includes('Sampler') || tag.includes('Http')) {
-      return { bg: 'rgba(245, 158, 11, 0.15)', text: '#f59e0b', border: 'rgba(245, 158, 11, 0.3)' };
+      return { bg: 'rgba(245, 158, 11, 0.15)', text: 'var(--warning)', border: 'rgba(245, 158, 11, 0.3)' };
     }
     if (tag.includes('Controller') || testclass.includes('Controller')) {
-      return { bg: 'rgba(139, 92, 246, 0.15)', text: '#8b5cf6', border: 'rgba(139, 92, 246, 0.3)' };
+      return { bg: 'rgba(139, 92, 246, 0.15)', text: 'var(--violet)', border: 'rgba(139, 92, 246, 0.3)' };
     }
     if (tag.includes('Assertion') || testclass.includes('Assertion')) {
-      return { bg: 'rgba(239, 68, 68, 0.15)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.3)' };
+      return { bg: 'rgba(239, 68, 68, 0.15)', text: 'var(--error)', border: 'rgba(239, 68, 68, 0.3)' };
     }
     if (tag.includes('PostProcessor') || tag.includes('Extractor')) {
-      return { bg: 'rgba(14, 165, 233, 0.15)', text: '#0ea5e9', border: 'rgba(14, 165, 233, 0.3)' };
+      return { bg: 'rgba(14, 165, 233, 0.15)', text: 'var(--info)', border: 'rgba(14, 165, 233, 0.3)' };
     }
     if (tag.includes('PreProcessor')) {
-      return { bg: 'rgba(236, 72, 153, 0.15)', text: '#ec4899', border: 'rgba(236, 72, 153, 0.3)' };
+      return { bg: 'rgba(236, 72, 153, 0.15)', text: 'var(--pink)', border: 'rgba(236, 72, 153, 0.3)' };
     }
     if (tag.includes('Timer')) {
-      return { bg: 'rgba(234, 179, 8, 0.15)', text: '#eab308', border: 'rgba(234, 179, 8, 0.3)' };
+      return { bg: 'rgba(234, 179, 8, 0.15)', text: 'var(--warning)', border: 'rgba(234, 179, 8, 0.3)' };
     }
     if (tag.includes('Collector') || tag.includes('Listener')) {
-      return { bg: 'rgba(100, 116, 139, 0.15)', text: '#64748b', border: 'rgba(100, 116, 139, 0.3)' };
+      return { bg: 'rgba(100, 116, 139, 0.15)', text: 'var(--text-secondary)', border: 'rgba(100, 116, 139, 0.3)' };
     }
     return { bg: 'var(--bg-base)', text: 'var(--text-secondary)', border: 'var(--border)' };
   };
@@ -1366,7 +1366,7 @@ function JmxTreeNodeView({ node, level = 0 }: { node: JmxTreeNode; level?: numbe
         </span>
 
         {!node.enabled && (
-          <span style={{ fontSize: 10, color: '#ef4444', background: 'rgba(239,68,68,0.1)', padding: '0 4px', borderRadius: 2 }}>
+          <span style={{ fontSize: 10, color: 'var(--error)', background: 'rgba(239,68,68,0.1)', padding: '0 4px', borderRadius: 2 }}>
             已禁用
           </span>
         )}

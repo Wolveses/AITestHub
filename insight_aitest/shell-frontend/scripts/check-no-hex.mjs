@@ -10,6 +10,7 @@
  *   - htmlExporter.ts / runReportHtml.ts（报告导出，独立 HTML，不属于 app 主题）
  *   - .svg 资源
  *   - check-no-hex.mjs（脚本自身）
+ *   - 任意文件里的 var(--token, #hex) 兜底写法（只豁免那个 hex）
  *
  * 用法：node scripts/check-no-hex.mjs   退出码 0=通过，1=发现违规
  */
@@ -44,6 +45,8 @@ const files = walk(ROOT).map((f) => f.replace(/\\/g, "/"));
 const violations = [];
 // 匹配裸颜色 hex：# 后 3/6/8 位 hex，前面不是字母/数字/(/（避免 #cite-1 锚点、regex 等）
 const HEX_RE = /(?<![0-9a-zA-Z/(])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
+// var(--token, #hex) 的 hex 只是 token 缺失时的兜底默认值，语义色已由 var() 提供 → 不算违规
+const VAR_FALLBACK_RE = /var\(\s*--[^\s,)]+\s*,\s*#[0-9a-fA-F]{3,8}\s*\)/g;
 
 for (const file of files) {
   if (ALLOW.includes(file)) continue;
@@ -54,7 +57,7 @@ for (const file of files) {
     const trimmed = line.trim();
     if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*"))
       return;
-    const matches = line.match(HEX_RE);
+    const matches = line.replace(VAR_FALLBACK_RE, "var(--token)").match(HEX_RE);
     if (matches) {
       violations.push({ file: file.replace(/^src\//, ""), line: i + 1, hex: matches, snippet: trimmed.slice(0, 80) });
     }

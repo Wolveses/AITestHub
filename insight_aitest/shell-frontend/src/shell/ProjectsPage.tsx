@@ -368,7 +368,7 @@ export function ProjectsPage() {
                                   borderRadius: 4,
                                   border: '1px solid var(--border)',
                                   background: env.is_default ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-base)',
-                                  color: env.is_default ? '#10b981' : 'var(--text-muted)',
+                                  color: env.is_default ? 'var(--success)' : 'var(--text-muted)',
                                   fontWeight: env.is_default ? 600 : 400,
                                   flexShrink: 0,
                                 }}
@@ -496,7 +496,7 @@ export function ProjectsPage() {
                             <span
                               style={{
                                 fontSize: 12,
-                                color: v.is_active ? '#10b981' : 'var(--text-muted)',
+                                color: v.is_active ? 'var(--success)' : 'var(--text-muted)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                               }}

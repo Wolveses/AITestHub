@@ -149,7 +149,7 @@ export function CitationCard({
                       ? 'var(--accent-soft)'
                       : 'var(--bg-elevated)',
                     color: isSelected
-                      ? '#ffffff'
+                      ? 'var(--text-on-accent)'
                       : isItemHighlighted
                       ? 'var(--accent)'
                       : 'var(--text-primary)',

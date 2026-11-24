@@ -86,8 +86,8 @@ export function ChunksViewer({ docId, filename, onOpenChange }: ChunksViewerProp
 
   const statusBadgeStyle = (status: string | null): React.CSSProperties => {
     const s = status || 'pending';
-    if (s === 'ok') return { background: 'rgba(34,197,94,0.12)', color: '#16a34a' };
-    if (s === 'failed') return { background: 'rgba(239,68,68,0.12)', color: '#dc2626' };
+    if (s === 'ok') return { background: 'rgba(34,197,94,0.12)', color: 'var(--success)' };
+    if (s === 'failed') return { background: 'rgba(239,68,68,0.12)', color: 'var(--error)' };
     return { background: 'var(--bg-secondary, #f1f5f9)', color: 'var(--text-muted)' };
   };
 

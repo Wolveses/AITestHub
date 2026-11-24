@@ -107,7 +107,7 @@ export function PerfDebugModal({ open, onClose, script }: PerfDebugModalProps) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Play size={18} color="#10b981" />
+            <Play size={18} color="var(--success)" />
             <strong style={{ fontSize: 15 }}>脚本沙箱调试 - {script.name}</strong>
           </div>
           <button
@@ -193,8 +193,8 @@ export function PerfDebugModal({ open, onClose, script }: PerfDebugModalProps) {
                   padding: '6px 16px',
                   borderRadius: 6,
                   border: 'none',
-                  background: '#10b981',
-                  color: '#fff',
+                  background: 'var(--success)',
+                  color: 'var(--text-on-accent)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: debugging ? 'not-allowed' : 'pointer',
@@ -217,7 +217,7 @@ export function PerfDebugModal({ open, onClose, script }: PerfDebugModalProps) {
                 style={{
                   padding: '12px 16px',
                   borderRadius: 8,
-                  border: `1px solid ${debugResult.all_passed ? '#10b981' : '#f59e0b'}`,
+                  border: `1px solid ${debugResult.all_passed ? 'var(--success)' : 'var(--warning)'}`,
                   background: debugResult.all_passed
                     ? 'rgba(16, 185, 129, 0.08)'
                     : 'rgba(245, 158, 11, 0.08)',
@@ -228,12 +228,12 @@ export function PerfDebugModal({ open, onClose, script }: PerfDebugModalProps) {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   {debugResult.all_passed ? (
-                    <CheckCircle2 size={20} color="#10b981" />
+                    <CheckCircle2 size={20} color="var(--success)" />
                   ) : (
-                    <AlertTriangle size={20} color="#f59e0b" />
+                    <AlertTriangle size={20} color="var(--warning)" />
                   )}
                   <div>
-                    <strong style={{ fontSize: 13, color: debugResult.all_passed ? '#10b981' : '#f59e0b' }}>
+                    <strong style={{ fontSize: 13, color: debugResult.all_passed ? 'var(--success)' : 'var(--warning)' }}>
                       {debugResult.all_passed ? '调试全部通过 (All Passed)' : '调试部分步骤未通过或响应异常'}
                     </strong>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
@@ -297,7 +297,7 @@ export function PerfDebugModal({ open, onClose, script }: PerfDebugModalProps) {
                               padding: '2px 8px',
                               borderRadius: 4,
                               background: passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                              color: passed ? '#10b981' : '#ef4444',
+                              color: passed ? 'var(--success)' : 'var(--error)',
                               border: `1px solid ${passed ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
                             }}
                           >
@@ -309,7 +309,7 @@ export function PerfDebugModal({ open, onClose, script }: PerfDebugModalProps) {
 
                       {/* 报错信息 */}
                       {step.error && (
-                        <div style={{ background: 'rgba(239, 68, 68, 0.08)', color: '#ef4444', padding: '6px 10px', borderRadius: 4, fontSize: 11 }}>
+                        <div style={{ background: 'rgba(239, 68, 68, 0.08)', color: 'var(--error)', padding: '6px 10px', borderRadius: 4, fontSize: 11 }}>
                           错误: {step.error}
                         </div>
                       )}
@@ -329,12 +329,12 @@ export function PerfDebugModal({ open, onClose, script }: PerfDebugModalProps) {
                       {/* 断言校验结果 */}
                       {step.assert_results && step.assert_results.length > 0 && (
                         <div style={{ background: 'var(--bg-base)', padding: '5px 8px', borderRadius: 4, fontSize: 11, display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ color: '#10b981', fontWeight: 600 }}>断言:</span>
+                          <span style={{ color: 'var(--success)', fontWeight: 600 }}>断言:</span>
                           {step.assert_results.map((ass: any, i: number) => (
                             <span
                               key={i}
                               style={{
-                                color: ass.passed ? '#10b981' : '#ef4444',
+                                color: ass.passed ? 'var(--success)' : 'var(--error)',
                                 background: 'var(--bg-card)',
                                 border: '1px solid var(--border)',
                                 padding: '1px 6px',

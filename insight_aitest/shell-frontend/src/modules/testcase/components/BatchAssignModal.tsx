@@ -334,7 +334,7 @@ export function BatchAssignModal({
               borderRadius: 6,
               border: 'none',
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               fontSize: 13,
               fontWeight: 500,
               cursor: saving || projectId === null ? 'not-allowed' : 'pointer',

@@ -323,7 +323,7 @@ export function PerfTaskEditModal({
               >
                 <div>
                   <label style={{ color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                    任务名称 <span style={{ color: '#ef4444' }}>*</span>
+                    任务名称 <span style={{ color: 'var(--error)' }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -505,7 +505,7 @@ export function PerfTaskEditModal({
                                   width: 7,
                                   height: 7,
                                   borderRadius: '50%',
-                                  background: node.status === 'online' ? '#10b981' : '#94a3b8',
+                                  background: node.status === 'online' ? 'var(--success)' : 'var(--text-muted)',
                                 }}
                                 title={node.status === 'online' ? '在线' : '离线'}
                               />
@@ -756,7 +756,7 @@ export function PerfTaskEditModal({
                               style={{
                                 background: 'none',
                                 border: 'none',
-                                color: '#ef4444',
+                                color: 'var(--error)',
                                 cursor: 'pointer',
                                 padding: 2,
                                 display: 'flex',
@@ -838,7 +838,7 @@ export function PerfTaskEditModal({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Terminal size={14} color="#38bdf8" />
+                    <Terminal size={14} color="var(--info)" />
                     调度执行命令实时预览
                   </div>
                   <button
@@ -847,7 +847,7 @@ export function PerfTaskEditModal({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: copied ? '#10b981' : 'var(--accent)',
+                      color: copied ? 'var(--success)' : 'var(--accent)',
                       fontSize: 11,
                       cursor: 'pointer',
                       display: 'flex',
@@ -862,13 +862,13 @@ export function PerfTaskEditModal({
                 </div>
                 <div
                   style={{
-                    background: '#090d16',
+                    background: 'var(--console-bg)',
                     border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: 6,
                     padding: '10px 14px',
                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                     fontSize: 11,
-                    color: '#38bdf8',
+                    color: 'var(--console-info)',
                     lineHeight: 1.5,
                     wordBreak: 'break-all',
                     maxHeight: 80,
@@ -920,7 +920,7 @@ export function PerfTaskEditModal({
               borderRadius: 5,
               border: 'none',
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               fontSize: 12,
               fontWeight: 500,
               cursor: saving ? 'not-allowed' : 'pointer',

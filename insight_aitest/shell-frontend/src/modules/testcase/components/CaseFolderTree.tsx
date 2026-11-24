@@ -190,9 +190,9 @@ export function CaseFolderTree({ onFolderChange }: CaseFolderTreeProps) {
 
           {/* 目录图标 */}
           {isSelected || isExpanded ? (
-            <FolderOpen size={15} strokeWidth={1.5} style={{ color: isSelected ? 'var(--accent)' : '#eab308', flexShrink: 0 }} />
+            <FolderOpen size={15} strokeWidth={1.5} style={{ color: isSelected ? 'var(--accent)' : 'var(--warning)', flexShrink: 0 }} />
           ) : (
-            <Folder size={15} strokeWidth={1.5} style={{ color: '#eab308', flexShrink: 0 }} />
+            <Folder size={15} strokeWidth={1.5} style={{ color: 'var(--warning)', flexShrink: 0 }} />
           )}
 
           {/* 目录名称 / 编辑框 */}

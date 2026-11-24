@@ -41,15 +41,15 @@ interface HarImportModalProps {
 function methodBadgeColor(method: string) {
   switch (method.toUpperCase()) {
     case 'GET':
-      return { bg: 'rgba(59, 130, 246, 0.12)', text: '#3b82f6', border: 'rgba(59, 130, 246, 0.25)' };
+      return { bg: 'rgba(59, 130, 246, 0.12)', text: 'var(--info)', border: 'rgba(59, 130, 246, 0.25)' };
     case 'POST':
-      return { bg: 'rgba(16, 185, 129, 0.12)', text: '#10b981', border: 'rgba(16, 185, 129, 0.25)' };
+      return { bg: 'rgba(16, 185, 129, 0.12)', text: 'var(--success)', border: 'rgba(16, 185, 129, 0.25)' };
     case 'PUT':
-      return { bg: 'rgba(245, 158, 11, 0.12)', text: '#f59e0b', border: 'rgba(245, 158, 11, 0.25)' };
+      return { bg: 'rgba(245, 158, 11, 0.12)', text: 'var(--warning)', border: 'rgba(245, 158, 11, 0.25)' };
     case 'DELETE':
-      return { bg: 'rgba(239, 68, 68, 0.12)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.25)' };
+      return { bg: 'rgba(239, 68, 68, 0.12)', text: 'var(--error)', border: 'rgba(239, 68, 68, 0.25)' };
     default:
-      return { bg: 'rgba(168, 85, 247, 0.12)', text: '#a855f7', border: 'rgba(168, 85, 247, 0.25)' };
+      return { bg: 'rgba(168, 85, 247, 0.12)', text: 'var(--violet)', border: 'rgba(168, 85, 247, 0.25)' };
   }
 }
 
@@ -367,7 +367,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: selectedFile ? '#10b981' : 'var(--accent)',
+                  color: selectedFile ? 'var(--success)' : 'var(--accent)',
                 }}
               >
                 {selectedFile ? <FileCheck size={28} /> : <FileUp size={28} />}
@@ -427,7 +427,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                   borderRadius: 6,
                   border: 'none',
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-on-accent)',
                   fontSize: 13,
                   fontWeight: 500,
                   cursor: parsing || !selectedFile ? 'not-allowed' : 'pointer',
@@ -622,7 +622,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                                   padding: '3px 8px',
                                   borderRadius: 4,
                                   background: 'rgba(245, 158, 11, 0.12)',
-                                  color: '#f59e0b',
+                                  color: 'var(--warning)',
                                   border: '1px solid rgba(245, 158, 11, 0.3)',
                                   whiteSpace: 'nowrap',
                                 }}
@@ -638,7 +638,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                                   padding: '3px 8px',
                                   borderRadius: 4,
                                   background: 'rgba(16, 185, 129, 0.12)',
-                                  color: '#10b981',
+                                  color: 'var(--success)',
                                   border: '1px solid rgba(16, 185, 129, 0.3)',
                                   whiteSpace: 'nowrap',
                                 }}
@@ -653,7 +653,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                                 padding: '1px 6px',
                                 borderRadius: 4,
                                 background: item.response_status < 400 ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                color: item.response_status < 400 ? '#10b981' : '#ef4444',
+                                color: item.response_status < 400 ? 'var(--success)' : 'var(--error)',
                                 fontSize: 11,
                               }}
                             >
@@ -714,7 +714,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                         padding: '4px 10px',
                         border: 'none',
                         background: conflictStrategy === 'overwrite' ? 'var(--accent)' : 'var(--bg-base)',
-                        color: conflictStrategy === 'overwrite' ? '#fff' : 'var(--text-primary)',
+                        color: conflictStrategy === 'overwrite' ? 'var(--text-on-accent)' : 'var(--text-primary)',
                         fontSize: 12,
                         cursor: 'pointer',
                         fontWeight: conflictStrategy === 'overwrite' ? 600 : 400,
@@ -730,7 +730,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                         padding: '4px 10px',
                         border: 'none',
                         background: conflictStrategy === 'skip' ? 'var(--accent)' : 'var(--bg-base)',
-                        color: conflictStrategy === 'skip' ? '#fff' : 'var(--text-primary)',
+                        color: conflictStrategy === 'skip' ? 'var(--text-on-accent)' : 'var(--text-primary)',
                         fontSize: 12,
                         cursor: 'pointer',
                         fontWeight: conflictStrategy === 'skip' ? 600 : 400,
@@ -766,7 +766,7 @@ export const HarImportModal: React.FC<HarImportModalProps> = ({
                     borderRadius: 6,
                     border: 'none',
                     background: 'var(--accent)',
-                    color: '#fff',
+                    color: 'var(--text-on-accent)',
                     fontSize: 12,
                     fontWeight: 500,
                     cursor: importing || selectedFps.length === 0 ? 'not-allowed' : 'pointer',

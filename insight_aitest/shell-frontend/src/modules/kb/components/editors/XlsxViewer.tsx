@@ -109,7 +109,7 @@ export function XlsxViewer({ url, filename, sourceUrl }: XlsxViewerProps) {
         <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{filename}（{tooLarge}）</div>
         <div style={{ display: 'flex', gap: 16, marginTop: 8 }}>
           {sourceUrl && (
-            <a href={sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontWeight: 500, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <a href={sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--info)', fontWeight: 500, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               {t('kb.openInFeishu', '在飞书中打开')}
             </a>
           )}

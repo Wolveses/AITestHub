@@ -203,7 +203,7 @@ export function PrometheusConfigModal({ open, onClose, onConfigSaved }: Promethe
           {/* 地址输入 */}
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Prometheus 地址 <span style={{ color: '#ef4444' }}>*</span>
+              Prometheus 地址 <span style={{ color: 'var(--error)' }}>*</span>
             </label>
             <div style={{ position: 'relative' }}>
               <Globe size={15} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
@@ -348,7 +348,7 @@ export function PrometheusConfigModal({ open, onClose, onConfigSaved }: Promethe
                 fontSize: 12,
                 background: testResult.ok ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
                 border: `1px solid ${testResult.ok ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-                color: testResult.ok ? '#10b981' : '#ef4444',
+                color: testResult.ok ? 'var(--success)' : 'var(--error)',
               }}
             >
               {testResult.ok ? <CheckCircle2 size={15} flex-shrink={0} /> : <XCircle size={15} flex-shrink={0} />}
@@ -414,7 +414,7 @@ export function PrometheusConfigModal({ open, onClose, onConfigSaved }: Promethe
                 alignItems: 'center',
                 gap: 5,
                 background: 'var(--accent)',
-                color: '#fff',
+                color: 'var(--text-on-accent)',
                 border: 'none',
                 borderRadius: 6,
                 padding: '6px 16px',

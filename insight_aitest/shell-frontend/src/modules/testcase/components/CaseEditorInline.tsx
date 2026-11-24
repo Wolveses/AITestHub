@@ -377,7 +377,7 @@ export function CaseEditorInline({
           disabled={saving}
           style={{
             background: 'var(--accent)',
-            color: '#fff',
+            color: 'var(--text-on-accent)',
             border: 'none',
             borderRadius: 6,
             padding: '6px 18px',
