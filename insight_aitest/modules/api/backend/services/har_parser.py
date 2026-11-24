@@ -13,6 +13,7 @@ from insight_aitest.modules.ui.backend.automation.capture import (
     fingerprint,
 )
 
+
 def parse_har_to_candidates(har_text: str) -> list[dict[str, Any]]:
     try:
         data = json.loads(har_text)
@@ -59,7 +60,9 @@ def parse_har_to_candidates(har_text: str) -> list[dict[str, Any]]:
         post_data = req.get("postData") or {}
         resp_content = resp.get("content") or {}
         resp_mime = str(resp_content.get("mimeType") or "").lower()
-        if any(t in resp_mime for t in ["image/", "font/", "css", "javascript", "video/", "audio/"]):
+        if any(
+            t in resp_mime for t in ["image/", "font/", "css", "javascript", "video/", "audio/"]
+        ):
             continue
 
         # 解析 Headers (HAR 中的 headers 是 [{"name": ..., "value": ...}])
@@ -82,16 +85,23 @@ def parse_har_to_candidates(har_text: str) -> list[dict[str, Any]]:
             req_body = _parse_request_body(post_data["text"])
         elif post_data.get("params"):
             # form-data / urlencoded
-            req_body = {p.get("name"): p.get("value") for p in post_data["params"] if isinstance(p, dict)}
+            req_body = {
+                p.get("name"): p.get("value") for p in post_data["params"] if isinstance(p, dict)
+            }
 
         resp_body = None
         raw_resp_text = resp_content.get("text")
         if raw_resp_text is not None:
             # 兼容 base64 编码的响应体（如 Chrome HAR 对特定内容启用了 encoding: "base64"）
-            if str(resp_content.get("encoding") or "").lower() == "base64" and isinstance(raw_resp_text, str):
+            if str(resp_content.get("encoding") or "").lower() == "base64" and isinstance(
+                raw_resp_text, str
+            ):
                 try:
                     import base64
-                    raw_resp_text = base64.b64decode(raw_resp_text).decode("utf-8", errors="replace")
+
+                    raw_resp_text = base64.b64decode(raw_resp_text).decode(
+                        "utf-8", errors="replace"
+                    )
                 except Exception:
                     pass
 
@@ -125,20 +135,22 @@ def parse_har_to_candidates(har_text: str) -> list[dict[str, Any]]:
         if isinstance(resp_body, str) and len(resp_body) > 10000:
             resp_body = resp_body[:10000]
 
-        candidates.append({
-            "fingerprint": fp,
-            "method": method,
-            "path": pathname + (f"?{query}" if query else ""),
-            "path_template": pt,
-            "base_url": "",
-            "title": f"{method} {pt}",
-            "headers": req_headers,
-            "body": req_body,
-            "response_status": status,
-            "response_headers": resp_headers,
-            "response_body": resp_body,
-            "response_content_type": resp_mime,
-            "is_duplicate_in_har": False,
-        })
+        candidates.append(
+            {
+                "fingerprint": fp,
+                "method": method,
+                "path": pathname + (f"?{query}" if query else ""),
+                "path_template": pt,
+                "base_url": "",
+                "title": f"{method} {pt}",
+                "headers": req_headers,
+                "body": req_body,
+                "response_status": status,
+                "response_headers": resp_headers,
+                "response_body": resp_body,
+                "response_content_type": resp_mime,
+                "is_duplicate_in_har": False,
+            }
+        )
 
     return candidates

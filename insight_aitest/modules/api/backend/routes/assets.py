@@ -54,11 +54,7 @@ class AssetOut(BaseModel):
     @classmethod
     def from_asset(cls, asset) -> "AssetOut":
         response_body = getattr(asset, "response_body", None)
-        samples = (
-            jsonpath_samples(response_body)
-            if isinstance(response_body, (dict, list))
-            else []
-        )
+        samples = jsonpath_samples(response_body) if isinstance(response_body, (dict, list)) else []
         first = getattr(asset, "first_seen_at", None)
         last = getattr(asset, "last_seen_at", None)
         return cls(
@@ -195,17 +191,11 @@ def debug_asset(
         raise HTTPException(404, "接口资产不存在")
 
     method = (body.method or asset.method or "GET").upper()
-    url = (body.url or "").strip() or (
-        f"{(asset.base_url or '').rstrip('/')}{asset.path or ''}"
-    )
+    url = (body.url or "").strip() or (f"{(asset.base_url or '').rstrip('/')}{asset.path or ''}")
     if not url.lower().startswith(("http://", "https://")):
         raise HTTPException(400, "URL 必须以 http:// 或 https:// 开头")
 
-    headers = {
-        str(k).strip(): str(v)
-        for k, v in (body.headers or {}).items()
-        if str(k).strip()
-    }
+    headers = {str(k).strip(): str(v) for k, v in (body.headers or {}).items() if str(k).strip()}
     payload = body.body
     content: bytes | None = None
     if payload is not None and payload != "":
@@ -222,9 +212,7 @@ def debug_asset(
         with warnings.catch_warnings():
             # 调试允许访问自签名 HTTPS 环境，忽略证书校验告警
             warnings.simplefilter("ignore")
-            with httpx.Client(
-                timeout=timeout, follow_redirects=True, verify=False
-            ) as client:
+            with httpx.Client(timeout=timeout, follow_redirects=True, verify=False) as client:
                 resp = client.request(method, url, headers=headers, content=content)
     except httpx.HTTPError as exc:
         raise HTTPException(502, f"请求失败：{str(exc)[:200]}") from exc
@@ -279,9 +267,7 @@ def _compose_from_assets(body: FlowCaseIn, db: AssetDatabase) -> dict:
     if len(assets) != len(set(body.asset_ids)):
         raise HTTPException(400, "部分接口资产不存在，请刷新后重试")
 
-    origins = {
-        (asset.base_url or "").rstrip("/") for asset in assets if asset.base_url
-    }
+    origins = {(asset.base_url or "").rstrip("/") for asset in assets if asset.base_url}
     if len(origins) > 1:
         raise HTTPException(400, "所选接口的 base_url 不一致，无法组合为同一用例")
 
@@ -326,9 +312,7 @@ def compose_flow_steps(body: FlowCaseIn, db: AssetDatabase = Depends(get_asset_d
 
 
 @router.post("/to-case")
-def assets_to_flow_case(
-    body: FlowCaseIn, db: AssetDatabase = Depends(get_asset_db)
-) -> dict:
+def assets_to_flow_case(body: FlowCaseIn, db: AssetDatabase = Depends(get_asset_db)) -> dict:
     """把多个接口资产组合成一条可串行执行的 API 流程用例。
 
     - 资产是唯一来源，按传入顺序作为初始顺序；
@@ -411,7 +395,7 @@ def enhance_asset(asset_id: int, db: AssetDatabase = Depends(get_asset_db)) -> d
 def fetch_asset_auth_token(
     asset_id: int,
     environment_id: int | None = Query(None),
-    db: AssetDatabase = Depends(get_asset_db)
+    db: AssetDatabase = Depends(get_asset_db),
 ) -> dict:
     """按项目级前置脚本获取一次登录 token（每次调用都重新登录，可用于刷新）。"""
     asset = db.get(asset_id)
@@ -559,9 +543,7 @@ class HarImportIn(BaseModel):
 
 
 @router.post("/parse-har")
-def parse_har_endpoint(
-    body: HarParseIn, db: AssetDatabase = Depends(get_asset_db)
-) -> dict:
+def parse_har_endpoint(body: HarParseIn, db: AssetDatabase = Depends(get_asset_db)) -> dict:
     """粘贴 HAR 文本快速解析候选接口列表，并检测在当前项目中是否已存在。"""
     from insight_aitest.modules.api.backend.services.har_parser import parse_har_to_candidates
 
@@ -595,9 +577,7 @@ def parse_har_endpoint(
 
 
 @router.post("/import-har")
-def import_har_endpoint(
-    body: HarImportIn, db: AssetDatabase = Depends(get_asset_db)
-) -> dict:
+def import_har_endpoint(body: HarImportIn, db: AssetDatabase = Depends(get_asset_db)) -> dict:
     """将用户勾选的 HAR 接口导入到接口库，支持覆盖或跳过已存在接口，并复用后台异步 AI 整理能力。"""
     if not body.items:
         raise HTTPException(400, "请至少勾选一个要导入的接口")

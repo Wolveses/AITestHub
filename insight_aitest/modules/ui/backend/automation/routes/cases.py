@@ -24,7 +24,12 @@ from insight_aitest.modules.ui.backend.automation.models import (
     GenerationStatus,
     Site,
 )
-from insight_aitest.modules.ui.backend.automation.runner import EnvMissingError, finish_run, run_script, start_run
+from insight_aitest.modules.ui.backend.automation.runner import (
+    EnvMissingError,
+    finish_run,
+    run_script,
+    start_run,
+)
 from insight_aitest.modules.ui.backend.persistence.models import RunStatus
 
 router = APIRouter(prefix="/automation/cases", tags=["ui-automation"])
@@ -146,9 +151,7 @@ def do_import(
 
 
 @router.get("/{case_id}")
-def get_case(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> dict:
+def get_case(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> dict:
     return _case_out(_get_or_404(case_id, db), db)
 
 
@@ -177,9 +180,7 @@ def patch_case(
 
 
 @router.delete("/{case_id}")
-def delete_case(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> dict:
+def delete_case(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> dict:
     case = _get_or_404(case_id, db)
     if case.status in (CaseStatus.GENERATING, CaseStatus.FIXING, CaseStatus.RUNNING):
         raise HTTPException(409, "用例正在生成/执行中，无法删除")
@@ -188,9 +189,7 @@ def delete_case(
 
 
 @router.get("/{case_id}/params")
-def get_case_params(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> dict:
+def get_case_params(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> dict:
     case = _get_or_404(case_id, db)
     return {
         "values": dict(case.params_json or {}),
@@ -212,7 +211,9 @@ def put_case_params(
     schema = list(case.params_schema_json or [])
     if not schema:
         raise HTTPException(400, "该用例没有可编辑的参数（未从弹窗控件提取到参数结构）")
-    names = {str(item.get("name")) for item in schema if isinstance(item, dict) and item.get("name")}
+    names = {
+        str(item.get("name")) for item in schema if isinstance(item, dict) and item.get("name")
+    }
     unknown = [key for key in body.values if key not in names]
     if unknown:
         raise HTTPException(400, f"参数不在参数结构内：{', '.join(unknown)}")
@@ -228,9 +229,7 @@ def put_case_params(
 
 
 @router.get("/{case_id}/script")
-def get_script(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> dict:
+def get_script(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> dict:
     case = _get_or_404(case_id, db)
     if not case.script_rel_path:
         return {"content": "", "version": 0, "pages": []}
@@ -338,9 +337,7 @@ def regenerate(case_id: int, db: UIAutomationDatabase = Depends(get_automation_d
 
 
 @router.post("/{case_id}/cancel")
-def cancel_generate(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> dict:
+def cancel_generate(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> dict:
     """终止正在进行的生成/修复任务（卡在模型响应或浏览器调用时主动停止）。"""
     case = _get_or_404(case_id, db)
     if not cancel_job(case_id):
@@ -352,9 +349,9 @@ def cancel_generate(
         if case.status in (CaseStatus.GENERATING, CaseStatus.FIXING):
             db.update_case(
                 case_id,
-                status=CaseStatus.IMPLEMENTED
-                if case.script_rel_path
-                else CaseStatus.NOT_IMPLEMENTED,
+                status=(
+                    CaseStatus.IMPLEMENTED if case.script_rel_path else CaseStatus.NOT_IMPLEMENTED
+                ),
                 last_error_message="任务已中断（服务重启），请重新生成",
             )
             concurrency.clear_progress(case_id)
@@ -408,15 +405,17 @@ def _run_worker(case_id: int) -> None:
         if current is not None and current.status == CaseStatus.RUNNING:
             db.update_case(
                 case_id,
-                status=CaseStatus.IMPLEMENTED if current.script_version >= 1 else CaseStatus.NOT_IMPLEMENTED,
+                status=(
+                    CaseStatus.IMPLEMENTED
+                    if current.script_version >= 1
+                    else CaseStatus.NOT_IMPLEMENTED
+                ),
             )
         concurrency.release(project_id)
 
 
 @router.post("/{case_id}/run")
-def run_case(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> dict:
+def run_case(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> dict:
     case = _get_or_404(case_id, db)
     if not case.script_rel_path:
         raise HTTPException(400, "请先生成并固化脚本")
@@ -430,9 +429,7 @@ def run_case(
 
 
 @router.get("/{case_id}/runs")
-def list_runs(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> list[dict]:
+def list_runs(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> list[dict]:
     _get_or_404(case_id, db)
     return db.list_script_runs(case_id)
 
@@ -615,9 +612,7 @@ def get_generation_screenshot(
 
 
 @router.get("/{case_id}/progress")
-def get_progress(
-    case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)
-) -> dict:
+def get_progress(case_id: int, db: UIAutomationDatabase = Depends(get_automation_db)) -> dict:
     case = _get_or_404(case_id, db)
     return {"status": case.status, "progress": concurrency.get_progress(case_id)}
 

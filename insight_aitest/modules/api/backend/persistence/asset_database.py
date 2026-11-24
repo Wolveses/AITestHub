@@ -68,9 +68,7 @@ class AssetDatabase:
                         skipped += 1
                         continue
 
-                    asset.times_seen = int(asset.times_seen or 0) + int(
-                        item.get("times_seen") or 1
-                    )
+                    asset.times_seen = int(asset.times_seen or 0) + int(item.get("times_seen") or 1)
                     asset.last_seen_at = now
                     asset.path = item.get("path") or asset.path
                     asset.path_template = item.get("path_template") or asset.path_template
@@ -145,8 +143,7 @@ class AssetDatabase:
             return []
         unique = list(dict.fromkeys(ids))
         with session_scope(self.db_path) as s:
-            rows = list(s.scalars(select(ApiAsset).where(ApiAsset.id.in_(unique)))
-            )
+            rows = list(s.scalars(select(ApiAsset).where(ApiAsset.id.in_(unique))))
             by_id = {row.id: row for row in rows}
             return [by_id[i] for i in unique if i in by_id]
 

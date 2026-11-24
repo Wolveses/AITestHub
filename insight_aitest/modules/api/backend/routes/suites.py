@@ -91,6 +91,7 @@ def execute_suite_endpoint(
     if environment_id is not None:
         try:
             from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
+
             env = get_automation_db().get_env(environment_id)
         except Exception:
             env = None
@@ -104,6 +105,7 @@ def execute_suite_endpoint(
             if pid:
                 try:
                     from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
+
                     env = get_automation_db().default_env(pid)
                 except Exception:
                     env = None

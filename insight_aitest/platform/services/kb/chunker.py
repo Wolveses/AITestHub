@@ -382,9 +382,7 @@ class TableChunker:
         bounds = sorted({0} | set(positions) | {len(text)})
         return [(bounds[i], bounds[i + 1]) for i in range(len(bounds) - 1)]
 
-    def _split_sheet(
-        self, sheet_text: str, offset: int, start_chunk_idx: int
-    ) -> list[Chunk]:
+    def _split_sheet(self, sheet_text: str, offset: int, start_chunk_idx: int) -> list[Chunk]:
         """对单个 Sheet 进行行感知与表头注入切块。"""
         raw_lines = sheet_text.splitlines(keepends=True)
         lines: list[tuple[int, int]] = []
@@ -483,4 +481,3 @@ class TableChunker:
             )
 
         return chunks
-

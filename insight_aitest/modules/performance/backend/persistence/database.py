@@ -37,7 +37,9 @@ def _ensure_perf_columns(db_path: str) -> None:
         if "slave_hosts" not in run_cols:
             conn.execute("ALTER TABLE perf_runs ADD COLUMN slave_hosts TEXT DEFAULT ''")
         if "custom_properties_json" not in run_cols:
-            conn.execute("ALTER TABLE perf_runs ADD COLUMN custom_properties_json JSON DEFAULT '{}'")
+            conn.execute(
+                "ALTER TABLE perf_runs ADD COLUMN custom_properties_json JSON DEFAULT '{}'"
+            )
 
         task_cols = {row[1] for row in conn.execute("PRAGMA table_info(perf_tasks)")}
         if "exec_mode" not in task_cols:
@@ -45,7 +47,9 @@ def _ensure_perf_columns(db_path: str) -> None:
         if "slave_hosts" not in task_cols:
             conn.execute("ALTER TABLE perf_tasks ADD COLUMN slave_hosts TEXT DEFAULT ''")
         if "custom_properties_json" not in task_cols:
-            conn.execute("ALTER TABLE perf_tasks ADD COLUMN custom_properties_json JSON DEFAULT '{}'")
+            conn.execute(
+                "ALTER TABLE perf_tasks ADD COLUMN custom_properties_json JSON DEFAULT '{}'"
+            )
 
         conn.commit()
 
@@ -291,9 +295,7 @@ class PerfDatabase:
             session.delete(task)
             return True
 
-    def update_task_status(
-        self, task_id: int, status: str, run_id: Optional[int] = None
-    ) -> None:
+    def update_task_status(self, task_id: int, status: str, run_id: Optional[int] = None) -> None:
         with session_scope(self.db_path) as session:
             stmt = select(PerfTask).where(PerfTask.id == task_id)
             task = session.execute(stmt).scalar_one_or_none()
@@ -461,9 +463,7 @@ class PerfDatabase:
             session.flush()
             return node
 
-    def list_slave_nodes(
-        self, project_id: Optional[int] = None
-    ) -> list[PerfSlaveNode]:
+    def list_slave_nodes(self, project_id: Optional[int] = None) -> list[PerfSlaveNode]:
         with session_scope(self.db_path) as session:
             stmt = select(PerfSlaveNode)
             if project_id is not None:

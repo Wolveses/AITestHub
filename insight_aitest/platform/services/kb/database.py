@@ -65,7 +65,6 @@ def _to_posix(raw: str) -> str:
     return Path(raw).as_posix()
 
 
-
 def _ensure_project_columns(db_path: str) -> None:
     """增量迁移：给旧 documents 表补 project_id/version_id 列（幂等）。
 
@@ -144,10 +143,7 @@ def _ensure_fts5_table(db_path: str) -> None:
                     LEFT JOIN documents d ON c.document_id = d.id
                     """
                 ).fetchall()
-                fts_inserts = [
-                    (r[0], r[1], r[2], tokenize_for_fts(r[3] or ""))
-                    for r in rows
-                ]
+                fts_inserts = [(r[0], r[1], r[2], tokenize_for_fts(r[3] or "")) for r in rows]
                 if fts_inserts:
                     conn.executemany(
                         "INSERT INTO chunks_fts (chunk_id, document_id, project_id, indexed_tokens) VALUES (?, ?, ?, ?)",
@@ -184,7 +180,7 @@ def _ensure_document_meta_columns(db_path: str) -> None:
             conn.execute("ALTER TABLE documents ADD COLUMN external_id TEXT DEFAULT ''")
         if "source_modified_at" not in cols:
             conn.execute("ALTER TABLE documents ADD COLUMN source_modified_at TEXT DEFAULT NULL")
-        
+
         # kb_folders 表补 source_type 与 external_id
         folder_cols = {row[1] for row in conn.execute("PRAGMA table_info(kb_folders)")}
         if "source_type" not in folder_cols:
@@ -247,14 +243,12 @@ def _ensure_storage_paths_aligned(db_path: str) -> None:
                     if idx < 0:
                         # 非默认 docs_dir 或无法识别，保持原样不猜
                         continue
-                    tail = norm[idx + len(anchor):]
+                    tail = norm[idx + len(anchor) :]
                     new_val = f"{new_base}/{tail}"
                     if new_val != row["storage_path"]:
                         updates.append((new_val, row["id"]))
                 if updates:
-                    conn.executemany(
-                        f"UPDATE {table} SET storage_path = ? WHERE id = ?", updates
-                    )
+                    conn.executemany(f"UPDATE {table} SET storage_path = ? WHERE id = ?", updates)
                     logger.info("storage_path 自愈：%s 更新 %d 条", table, len(updates))
             conn.commit()
     except Exception:
@@ -629,13 +623,12 @@ class KBDatabase:
                 return False
             # 1. 解除直属文档的归属
             from sqlalchemy import update
+
             s.execute(
                 update(Document).where(Document.folder_id == folder_id).values(folder_id=None)
             )
             # 2. 解除子文件夹的 parent_id
-            s.execute(
-                update(Folder).where(Folder.parent_id == folder_id).values(parent_id=None)
-            )
+            s.execute(update(Folder).where(Folder.parent_id == folder_id).values(parent_id=None))
             # 3. 删除文件夹
             s.delete(f)
             return True
@@ -889,7 +882,9 @@ class KBDatabase:
             row = s.scalars(stmt).first()
         return row.watermark if row is not None else ""
 
-    def upsert_tapd_watermark(self, workspace_id: str, project_id: int, kind: str, watermark: str) -> None:
+    def upsert_tapd_watermark(
+        self, workspace_id: str, project_id: int, kind: str, watermark: str
+    ) -> None:
         """写入同步水位（同一 workspace/项目/类型 只保留一行）。"""
         stmt = select(TapdSyncState).where(
             TapdSyncState.workspace_id == str(workspace_id),

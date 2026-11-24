@@ -256,16 +256,18 @@ class BrowserAuthPacker:
             if isinstance(raw_cookies, list):
                 for ck in raw_cookies:
                     if isinstance(ck, dict) and ck.get("name") and ck.get("value") is not None:
-                        cookies.append({
-                            "name": str(ck["name"]),
-                            "value": str(ck["value"]),
-                            "domain": ck.get("domain") or host,
-                            "path": ck.get("path") or "/",
-                            "expires": int(ck.get("expires") or (time.time() + 86400)),
-                            "httpOnly": bool(ck.get("httpOnly", False)),
-                            "secure": bool(ck.get("secure", secure)),
-                            "sameSite": ck.get("sameSite", "Lax"),
-                        })
+                        cookies.append(
+                            {
+                                "name": str(ck["name"]),
+                                "value": str(ck["value"]),
+                                "domain": ck.get("domain") or host,
+                                "path": ck.get("path") or "/",
+                                "expires": int(ck.get("expires") or (time.time() + 86400)),
+                                "httpOnly": bool(ck.get("httpOnly", False)),
+                                "secure": bool(ck.get("secure", secure)),
+                                "sameSite": ck.get("sameSite", "Lax"),
+                            }
+                        )
 
             origins = []
             if isinstance(raw_origins, list):
@@ -283,18 +285,22 @@ class BrowserAuthPacker:
                     header_name = token_name if token_name else "Authorization"
                     headers.setdefault(header_name, val)
                 elif inject == "localstorage":
-                    origins.append({"origin": origin, "localStorage": [{"name": token_name, "value": val}]})
+                    origins.append(
+                        {"origin": origin, "localStorage": [{"name": token_name, "value": val}]}
+                    )
                 else:
-                    cookies.append({
-                        "name": token_name,
-                        "value": val,
-                        "domain": host,
-                        "path": "/",
-                        "expires": int(time.time()) + 86400,
-                        "httpOnly": False,
-                        "secure": secure,
-                        "sameSite": "Lax",
-                    })
+                    cookies.append(
+                        {
+                            "name": token_name,
+                            "value": val,
+                            "domain": host,
+                            "path": "/",
+                            "expires": int(time.time()) + 86400,
+                            "httpOnly": False,
+                            "secure": secure,
+                            "sameSite": "Lax",
+                        }
+                    )
 
             state = {"cookies": cookies, "origins": origins}
             return state, token, headers
@@ -404,7 +410,9 @@ if __name__ == "__main__":
 '''
 
 
-def execute_auth_script(script: str, base_url: str, username: str, password: str, timeout: int = 30) -> tuple[bool, str, any]:
+def execute_auth_script(
+    script: str, base_url: str, username: str, password: str, timeout: int = 30
+) -> tuple[bool, str, any]:
     """执行用户自定义的前置脚本，输入 base_url, username, password，输出解析后的 token 或字典。"""
     import ast
     import subprocess
@@ -487,7 +495,9 @@ def set_project_auth_script(project_id: int, script: str) -> None:
     p.write_text(script or "", encoding="utf-8")
 
 
-def prepare_auth(env, override_script: str | None = None, override_password: str | None = None) -> AuthResult:
+def prepare_auth(
+    env, override_script: str | None = None, override_password: str | None = None
+) -> AuthResult:
     """生成/执行前准备登录态。
 
     优先级：
@@ -505,17 +515,27 @@ def prepare_auth(env, override_script: str | None = None, override_password: str
 
     if not script:
         username = getattr(env, "username", "") or ""
-        password = override_password if override_password is not None else get_password(getattr(env, "password_ref", ""))
+        password = (
+            override_password
+            if override_password is not None
+            else get_password(getattr(env, "password_ref", ""))
+        )
         if not username and not password:
             return AuthResult(True, "未配置认证信息，跳过登录态生成")
-        return AuthResult(False, "该项目尚未配置前置获取 Token 脚本，请在环境管理中编写项目 get_token 脚本")
+        return AuthResult(
+            False, "该项目尚未配置前置获取 Token 脚本，请在环境管理中编写项目 get_token 脚本"
+        )
 
     base = (getattr(env, "base_url", "") or "").rstrip("/")
     if not base:
         return AuthResult(False, "未配置环境地址 base_url")
 
     username = getattr(env, "username", "") or ""
-    password = override_password if override_password is not None else get_password(getattr(env, "password_ref", ""))
+    password = (
+        override_password
+        if override_password is not None
+        else get_password(getattr(env, "password_ref", ""))
+    )
 
     ok, err_msg, res = execute_auth_script(script, base, username, password)
     if not ok:
@@ -557,14 +577,29 @@ def test_env(env, override_fields: dict | None = None) -> dict:
 
     test_target = env
     if overrides:
+
         class _TempEnv:
             pass
+
         temp = _TempEnv()
-        for k in ("id", "project_id", "name", "base_url", "username", "password_ref", "auth_script", "token_inject", "token_name", "token_prefix"):
+        for k in (
+            "id",
+            "project_id",
+            "name",
+            "base_url",
+            "username",
+            "password_ref",
+            "auth_script",
+            "token_inject",
+            "token_name",
+            "token_prefix",
+        ):
             setattr(temp, k, overrides.get(k, getattr(env, k, "")))
         test_target = temp
 
-    auth = prepare_auth(test_target, override_script=override_script, override_password=override_pwd)
+    auth = prepare_auth(
+        test_target, override_script=override_script, override_password=override_pwd
+    )
     if not auth.ok:
         return {"ok": False, "message": reach_msg + "；" + auth.message}
 
@@ -574,9 +609,12 @@ def test_env(env, override_fields: dict | None = None) -> dict:
         masked = tp[:6] + "***" + tp[-4:] if len(tp) > 12 else tp[:3] + "***"
         token_preview = f" (Token: {masked})"
 
-    return {"ok": True, "message": reach_msg + "；" + auth.message + token_preview, "token": auth.token}
+    return {
+        "ok": True,
+        "message": reach_msg + "；" + auth.message + token_preview,
+        "token": auth.token,
+    }
 
 
 # 兼容性别名
 _handle_script_result = BrowserAuthPacker.process
-

@@ -45,9 +45,7 @@ def _sse(event_type: str, data) -> str:
 
 
 @router.post("/stream")
-def chat_stream(
-    body: ChatRequest, agent=Depends(get_agent), db: AIDatabase = Depends(get_db)
-):
+def chat_stream(body: ChatRequest, agent=Depends(get_agent), db: AIDatabase = Depends(get_db)):
     conv = db.get_conversation(body.conversation_id)
     if not conv:
         raise HTTPException(404, "会话不存在")
@@ -130,7 +128,9 @@ def chat_stream(
                             Role.ASSISTANT,
                             "⚠️ 回复失败，请重试",
                         )
-                        yield _sse("error", {"code": "internal", "message": _safe_error(event.data)})
+                        yield _sse(
+                            "error", {"code": "internal", "message": _safe_error(event.data)}
+                        )
         except Exception as e:
             # 写入错误占位消息，保证历史完整（避免 DB 残留孤立 user 消息）
             db.add_message(

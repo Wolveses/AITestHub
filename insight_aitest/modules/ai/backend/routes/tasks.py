@@ -469,9 +469,7 @@ def create_task(
         context["manual_doc_ids"] = body.manual_doc_ids or []
         # 保存上传文档的全文，供后续 extract_test_points 和 write_cases_batch 完整注入提示词
         doc_full_texts = [
-            f"--- {f['filename']} ---\n{f['content']}"
-            for f in uploaded_files
-            if f.get("content")
+            f"--- {f['filename']} ---\n{f['content']}" for f in uploaded_files if f.get("content")
         ]
         context["documents_text"] = "\n\n".join(doc_full_texts)
 
@@ -1052,7 +1050,6 @@ def agent_chat(
     return StreamingResponse(event_gen(), media_type="text/event-stream")
 
 
-
 @router.post("/{task_id}/select", response_model=TaskOut)
 async def select_strategy(
     task_id: int,
@@ -1613,7 +1610,8 @@ def _batch_targets(kb_db, body: BatchScopeIn, kind: str) -> tuple[list[int], int
         ids = [r[0] for r in s.query(Document.id).filter(*conds).order_by(Document.id).all()]
         if kind == "reparse":
             chars = int(
-                s.query(func.coalesce(func.sum(Document.char_count), 0)).filter(*conds).scalar() or 0
+                s.query(func.coalesce(func.sum(Document.char_count), 0)).filter(*conds).scalar()
+                or 0
             )
         else:
             chars = int(

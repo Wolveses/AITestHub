@@ -89,7 +89,9 @@ def _ensure_generation_metrics(db_path: str) -> None:
             return
         for name in ("corpus_chars", "prompt_chars", "completion_chars", "fix_rounds"):
             if name not in cols:
-                conn.execute(f"ALTER TABLE ui_generations ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
+                conn.execute(
+                    f"ALTER TABLE ui_generations ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0"
+                )
         conn.commit()
 
 
@@ -221,9 +223,7 @@ class UIAutomationDatabase:
         with session_scope(self.db_path) as s:
             gens = list(
                 s.scalars(
-                    select(UiGeneration).where(
-                        UiGeneration.status == GenerationStatus.RUNNING
-                    )
+                    select(UiGeneration).where(UiGeneration.status == GenerationStatus.RUNNING)
                 )
             )
             for g in gens:
@@ -245,9 +245,7 @@ class UIAutomationDatabase:
                 c.updated_at = datetime.now()
             # 本地 Agent 会话已不可能存活：清空绑定，下一次 contract.get 自动新建记录
             states = list(
-                s.scalars(
-                    select(AuthoringState).where(AuthoringState.generation_id.is_not(None))
-                )
+                s.scalars(select(AuthoringState).where(AuthoringState.generation_id.is_not(None)))
             )
             for st in states:
                 st.generation_id = None
@@ -598,9 +596,7 @@ class UIAutomationDatabase:
             return 0
         with session_scope(self.db_path) as s:
             rows = s.execute(
-                select(RunRecord).where(
-                    RunRecord.id.in_(run_ids), RunRecord.runner == "script"
-                )
+                select(RunRecord).where(RunRecord.id.in_(run_ids), RunRecord.runner == "script")
             ).scalars()
             deleted = 0
             for row in rows:
@@ -662,11 +658,8 @@ class UIAutomationDatabase:
         with session_scope(self.db_path) as s:
             rows = list(
                 s.execute(
-                    select(UiTask)
-                    .where(UiTask.project_id == project_id)
-                    .order_by(UiTask.id.desc())
-                )
-                .scalars()
+                    select(UiTask).where(UiTask.project_id == project_id).order_by(UiTask.id.desc())
+                ).scalars()
             )
             for r in rows:
                 s.expunge(r)
@@ -690,14 +683,14 @@ class UIAutomationDatabase:
             t = s.get(UiTask, task_id)
             if t is None:
                 return False
-            tc_rows = s.execute(
-                select(UiTaskCase).where(UiTaskCase.task_id == task_id)
-            ).scalars().all()
+            tc_rows = (
+                s.execute(select(UiTaskCase).where(UiTaskCase.task_id == task_id)).scalars().all()
+            )
             for tc in tc_rows:
                 s.delete(tc)
-            tr_rows = s.execute(
-                select(UiTaskRun).where(UiTaskRun.task_id == task_id)
-            ).scalars().all()
+            tr_rows = (
+                s.execute(select(UiTaskRun).where(UiTaskRun.task_id == task_id)).scalars().all()
+            )
             for tr in tr_rows:
                 s.delete(tr)
             s.delete(t)
@@ -721,9 +714,11 @@ class UIAutomationDatabase:
 
     def get_task_case_ids(self, task_id: int) -> set[int]:
         with session_scope(self.db_path) as s:
-            rows = s.execute(
-                select(UiTaskCase.case_id).where(UiTaskCase.task_id == task_id)
-            ).scalars().all()
+            rows = (
+                s.execute(select(UiTaskCase.case_id).where(UiTaskCase.task_id == task_id))
+                .scalars()
+                .all()
+            )
             return set(rows)
 
     def import_cases_to_task(self, task_id: int, case_ids: list[int]) -> int:
@@ -732,14 +727,12 @@ class UIAutomationDatabase:
             return 0
         with session_scope(self.db_path) as s:
             existing_ids = set(
-                s.execute(
-                    select(UiTaskCase.case_id).where(UiTaskCase.task_id == task_id)
-                ).scalars().all()
+                s.execute(select(UiTaskCase.case_id).where(UiTaskCase.task_id == task_id))
+                .scalars()
+                .all()
             )
             max_order = (
-                s.scalar(
-                    select(func.max(UiTaskCase.order_no)).where(UiTaskCase.task_id == task_id)
-                )
+                s.scalar(select(func.max(UiTaskCase.order_no)).where(UiTaskCase.task_id == task_id))
                 or 0
             )
             imported_count = 0
@@ -768,9 +761,7 @@ class UIAutomationDatabase:
     def count_task_cases(self, task_id: int) -> int:
         with session_scope(self.db_path) as s:
             return (
-                s.scalar(
-                    select(func.count(UiTaskCase.id)).where(UiTaskCase.task_id == task_id)
-                )
+                s.scalar(select(func.count(UiTaskCase.id)).where(UiTaskCase.task_id == task_id))
                 or 0
             )
 
@@ -825,8 +816,7 @@ class UIAutomationDatabase:
                     .where(UiTaskRun.task_id == task_id)
                     .order_by(UiTaskRun.id.desc())
                     .limit(limit)
-                )
-                .scalars()
+                ).scalars()
             )
             for r in rows:
                 s.expunge(r)
@@ -1059,9 +1049,7 @@ class UIAutomationDatabase:
         with session_scope(self.db_path) as s:
             return (
                 s.scalar(
-                    select(func.max(AuthoringEvent.id)).where(
-                        AuthoringEvent.case_id == case_id
-                    )
+                    select(func.max(AuthoringEvent.id)).where(AuthoringEvent.case_id == case_id)
                 )
                 or 0
             )

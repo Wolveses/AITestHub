@@ -85,7 +85,6 @@ _UNDERSTAND_PROMPT = """你是一个资深测试 Agent。用户给了你一个�
 }}"""
 
 
-
 _STRATEGY_PROMPT = """你是一个资深测试 Agent。基于以下测试需求理解，提出 3-4 个测试策略选项让用户选择。
 
 需求理解：
@@ -132,15 +131,13 @@ class Planner:
     def _build_understand_result(
         self, data: dict | None, intent: str, documents: list[dict]
     ) -> dict:
-        has_real_docs = any(
-            d.get("content") and len(d["content"].strip()) > 10 for d in documents
-        )
+        has_real_docs = any(d.get("content") and len(d["content"].strip()) > 10 for d in documents)
         intent_lower = intent.strip().lower()
         is_simple_greeting = (
-            intent_lower in ("你好", "您好", "hi", "hello", "在吗", "嗨", "halo", "早上好", "晚上好", "下午好")
+            intent_lower
+            in ("你好", "您好", "hi", "hello", "在吗", "嗨", "halo", "早上好", "晚上好", "下午好")
             and not has_real_docs
         )
-
 
         default_guidance = (
             "您好！当前处于任务模式。请提供具体的功能需求、接口说明，或上传 PRD/接口文档，"

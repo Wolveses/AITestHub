@@ -368,9 +368,7 @@ class TestCaseDatabase:
 
             # 将关联用例的 folder_id 置为 NULL
             s.execute(
-                update(TestCase)
-                .where(TestCase.folder_id.in_(to_delete_ids))
-                .values(folder_id=None)
+                update(TestCase).where(TestCase.folder_id.in_(to_delete_ids)).values(folder_id=None)
             )
 
             # 删除目录

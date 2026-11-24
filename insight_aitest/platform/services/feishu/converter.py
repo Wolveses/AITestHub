@@ -36,7 +36,9 @@ def docx_blocks_to_markdown(blocks: list[dict[str, Any]]) -> str:
             elif "mention_user" in el:
                 parts.append(f"@{el['mention_user'].get('user_id', '')}")
             elif "mention_doc" in el:
-                parts.append(f"[{el['mention_doc'].get('title', '文档')}]({el['mention_doc'].get('url', '')})")
+                parts.append(
+                    f"[{el['mention_doc'].get('title', '文档')}]({el['mention_doc'].get('url', '')})"
+                )
         return "".join(parts)
 
     for b in blocks:
@@ -83,4 +85,3 @@ def docx_blocks_to_markdown(blocks: list[dict[str, Any]]) -> str:
             lines.append("\n---\n")
 
     return "\n".join(lines).strip()
-

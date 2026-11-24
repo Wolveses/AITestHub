@@ -174,9 +174,7 @@ class PlaywrightMCPClient:
     def request(self, method: str, params: dict | None = None, timeout: int | None = None) -> dict:
         self._next_id += 1
         req_id = self._next_id
-        self._send(
-            {"jsonrpc": "2.0", "id": req_id, "method": method, "params": params or {}}
-        )
+        self._send({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params or {}})
         deadline = time.time() + (timeout or self.call_timeout)
         while True:
             if self._closed.is_set():

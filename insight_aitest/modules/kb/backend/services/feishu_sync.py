@@ -58,7 +58,11 @@ class FeishuSyncService:
             raise ValueError("飞书应用凭证未配置")
 
         space_info = self.client.get_space(space_id)
-        space_name = space_info.get("name", f"飞书知识库-{space_id}") if space_info else f"飞书知识库-{space_id}"
+        space_name = (
+            space_info.get("name", f"飞书知识库-{space_id}")
+            if space_info
+            else f"飞书知识库-{space_id}"
+        )
 
         # 1. 确保顶级根目录：飞书知识库 - {space_name}
         root_folder = self.db.find_folder_by_external_id(f"space_{space_id}")
@@ -92,7 +96,9 @@ class FeishuSyncService:
                 if not existing_folder:
                     # 确定 parent_id
                     p_token = node.get("parent_node_token")
-                    p_id = folder_token_map.get(p_token, root_folder.id) if p_token else root_folder.id
+                    p_id = (
+                        folder_token_map.get(p_token, root_folder.id) if p_token else root_folder.id
+                    )
                     f = self.db.create_folder(
                         name=title,
                         parent_id=p_id,
@@ -200,12 +206,16 @@ class FeishuSyncService:
                     # 文档级 ACL 1069902 问题（wiki 空间成员不会自动继承到 sheet 的 Drive ACL）
                     file_bytes = self.client.get_sheet_as_xlsx(obj_token)
                     target_ext = ".xlsx"
-                    content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    content_type = (
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    )
                 elif obj_type == "bitable":
                     # 多维表格：走 bitable 读取接口生成 xlsx，无需导出权限
                     file_bytes = self.client.get_bitable_as_xlsx(obj_token)
                     target_ext = ".xlsx"
-                    content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    content_type = (
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    )
                 elif obj_type == "file":
                     # 文件类型（用户上传的文档/表格等附件）
                     file_ext = Path(title).suffix.lower()
@@ -277,7 +287,9 @@ class FeishuSyncService:
                 else:
                     # 新增文档
                     sanitized = _sanitize_filename(title)
-                    safe_title = sanitized if sanitized.endswith(target_ext) else f"{sanitized}{target_ext}"
+                    safe_title = (
+                        sanitized if sanitized.endswith(target_ext) else f"{sanitized}{target_ext}"
+                    )
                     storage_path = feishu_dir / f"{content_hash[:16]}_{safe_title}"
                     storage_path.write_bytes(file_bytes)
 

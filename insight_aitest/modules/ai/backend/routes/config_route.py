@@ -208,7 +208,8 @@ def _to_config_out(cfg: AIConfig) -> ConfigOut:
         langfuse_enabled=bool(getattr(cfg, "langfuse_enabled", False)),
         langfuse_public_key=getattr(cfg, "langfuse_public_key", "") or "",
         langfuse_secret_key_set=bool(getattr(cfg, "langfuse_secret_key", "")),
-        langfuse_host=getattr(cfg, "langfuse_host", "http://localhost:3000") or "http://localhost:3000",
+        langfuse_host=getattr(cfg, "langfuse_host", "http://localhost:3000")
+        or "http://localhost:3000",
         ai_assist_enabled=bool(getattr(cfg, "ai_assist_enabled", True)),
         providers=[_provider_to_out(p) for p in (cfg.providers or [])],
         active_provider_id=cfg.active_provider_id or "",

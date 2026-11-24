@@ -170,7 +170,9 @@ class LangfuseTracer:
                             session_id=ctx_attrs.get("session_id"),
                             user_id=ctx_attrs.get("user_id"),
                             tags=ctx_attrs.get("tags"),
-                            metadata={k: str(v) for k, v in merged_meta.items()} if merged_meta else None,
+                            metadata=(
+                                {k: str(v) for k, v in merged_meta.items()} if merged_meta else None
+                            ),
                         )
                         prop_cm.__enter__()
                 except ImportError:
@@ -279,7 +281,9 @@ def trace_context(
                         session_id=new_attrs["session_id"],
                         user_id=new_attrs["user_id"],
                         tags=new_attrs["tags"],
-                        metadata={k: str(v) for k, v in merged_meta.items()} if merged_meta else None,
+                        metadata=(
+                            {k: str(v) for k, v in merged_meta.items()} if merged_meta else None
+                        ),
                     )
                     prop_cm.__enter__()
                 except ImportError:

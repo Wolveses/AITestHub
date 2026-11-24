@@ -70,7 +70,10 @@ class JmxGenerator:
         ET.SubElement(test_plan, "boolProp", name="TestPlan.functional_mode").text = "false"
         ET.SubElement(test_plan, "boolProp", name="TestPlan.tearDown_on_shutdown").text = "true"
         args_elem = ET.SubElement(
-            test_plan, "elementProp", name="TestPlan.user_defined_variables", elementType="Arguments"
+            test_plan,
+            "elementProp",
+            name="TestPlan.user_defined_variables",
+            elementType="Arguments",
         )
         ET.SubElement(args_elem, "collectionProp", name="Arguments.arguments")
 
@@ -97,9 +100,13 @@ class JmxGenerator:
         )
         ET.SubElement(defaults_args, "collectionProp", name="Arguments.arguments")
         ET.SubElement(http_defaults, "stringProp", name="HTTPSampler.domain").text = domain
-        ET.SubElement(http_defaults, "stringProp", name="HTTPSampler.port").text = str(port) if port else ""
+        ET.SubElement(http_defaults, "stringProp", name="HTTPSampler.port").text = (
+            str(port) if port else ""
+        )
         ET.SubElement(http_defaults, "stringProp", name="HTTPSampler.protocol").text = protocol
-        ET.SubElement(http_defaults, "stringProp", name="HTTPSampler.contentEncoding").text = "UTF-8"
+        ET.SubElement(http_defaults, "stringProp", name="HTTPSampler.contentEncoding").text = (
+            "UTF-8"
+        )
         ET.SubElement(plan_hash_tree, "hashTree")
 
         # Global HeaderManager
@@ -126,7 +133,9 @@ class JmxGenerator:
             testname="Performance Thread Group",
             enabled="true",
         )
-        ET.SubElement(thread_group, "stringProp", name="ThreadGroup.num_threads").text = str(concurrency)
+        ET.SubElement(thread_group, "stringProp", name="ThreadGroup.num_threads").text = str(
+            concurrency
+        )
         ET.SubElement(thread_group, "stringProp", name="ThreadGroup.ramp_time").text = str(ramp_up)
 
         loop_ctrl = ET.SubElement(
@@ -140,14 +149,20 @@ class JmxGenerator:
             enabled="true",
         )
         if loops > 0:
-            ET.SubElement(loop_ctrl, "boolProp", name="LoopController.continue_forever").text = "false"
+            ET.SubElement(loop_ctrl, "boolProp", name="LoopController.continue_forever").text = (
+                "false"
+            )
             ET.SubElement(loop_ctrl, "stringProp", name="LoopController.loops").text = str(loops)
             ET.SubElement(thread_group, "boolProp", name="ThreadGroup.scheduler").text = "false"
         else:
-            ET.SubElement(loop_ctrl, "boolProp", name="LoopController.continue_forever").text = "false"
+            ET.SubElement(loop_ctrl, "boolProp", name="LoopController.continue_forever").text = (
+                "false"
+            )
             ET.SubElement(loop_ctrl, "intProp", name="LoopController.loops").text = "-1"
             ET.SubElement(thread_group, "boolProp", name="ThreadGroup.scheduler").text = "true"
-            ET.SubElement(thread_group, "stringProp", name="ThreadGroup.duration").text = str(duration)
+            ET.SubElement(thread_group, "stringProp", name="ThreadGroup.duration").text = str(
+                duration
+            )
 
         thread_hash_tree = ET.SubElement(plan_hash_tree, "hashTree")
 
@@ -165,10 +180,12 @@ class JmxGenerator:
             ET.SubElement(sampler, "stringProp", name="HTTPSampler.domain").text = ""
             ET.SubElement(sampler, "stringProp", name="HTTPSampler.port").text = ""
             ET.SubElement(sampler, "stringProp", name="HTTPSampler.protocol").text = ""
-            ET.SubElement(sampler, "stringProp", name="HTTPSampler.path").text = step.get("path", "")
-            ET.SubElement(sampler, "stringProp", name="HTTPSampler.method").text = (
-                step.get("method", "GET").upper()
+            ET.SubElement(sampler, "stringProp", name="HTTPSampler.path").text = step.get(
+                "path", ""
             )
+            ET.SubElement(sampler, "stringProp", name="HTTPSampler.method").text = step.get(
+                "method", "GET"
+            ).upper()
             ET.SubElement(sampler, "boolProp", name="HTTPSampler.follow_redirects").text = "true"
             ET.SubElement(sampler, "boolProp", name="HTTPSampler.auto_redirects").text = "false"
             ET.SubElement(sampler, "boolProp", name="HTTPSampler.use_keepalive").text = "true"
@@ -178,12 +195,22 @@ class JmxGenerator:
             sampler_args = ET.SubElement(
                 sampler, "elementProp", name="HTTPsampler.Arguments", elementType="Arguments"
             )
-            sampler_args_coll = ET.SubElement(sampler_args, "collectionProp", name="Arguments.arguments")
+            sampler_args_coll = ET.SubElement(
+                sampler_args, "collectionProp", name="Arguments.arguments"
+            )
             if body is not None and body != "":
                 ET.SubElement(sampler, "boolProp", name="HTTPSampler.postBodyRaw").text = "true"
-                body_str = json.dumps(body, ensure_ascii=False) if isinstance(body, (dict, list)) else str(body)
-                arg_elem = ET.SubElement(sampler_args_coll, "elementProp", name="", elementType="HTTPArgument")
-                ET.SubElement(arg_elem, "boolProp", name="HTTPArgument.always_encode").text = "false"
+                body_str = (
+                    json.dumps(body, ensure_ascii=False)
+                    if isinstance(body, (dict, list))
+                    else str(body)
+                )
+                arg_elem = ET.SubElement(
+                    sampler_args_coll, "elementProp", name="", elementType="HTTPArgument"
+                )
+                ET.SubElement(arg_elem, "boolProp", name="HTTPArgument.always_encode").text = (
+                    "false"
+                )
                 ET.SubElement(arg_elem, "stringProp", name="Argument.value").text = body_str
 
             sampler_hash_tree = ET.SubElement(thread_hash_tree, "hashTree")
@@ -199,9 +226,13 @@ class JmxGenerator:
                     testname="Headers",
                     enabled="true",
                 )
-                s_headers_coll = ET.SubElement(s_header_mgr, "collectionProp", name="HeaderManager.headers")
+                s_headers_coll = ET.SubElement(
+                    s_header_mgr, "collectionProp", name="HeaderManager.headers"
+                )
                 for hk, hv in step_headers.items():
-                    elem = ET.SubElement(s_headers_coll, "elementProp", name="", elementType="Header")
+                    elem = ET.SubElement(
+                        s_headers_coll, "elementProp", name="", elementType="Header"
+                    )
                     ET.SubElement(elem, "stringProp", name="Header.name").text = str(hk)
                     ET.SubElement(elem, "stringProp", name="Header.value").text = str(hv)
                 ET.SubElement(sampler_hash_tree, "hashTree")
@@ -217,10 +248,18 @@ class JmxGenerator:
                     testname=f"Extract {var_name}",
                     enabled="true",
                 )
-                ET.SubElement(post_proc, "stringProp", name="JSONPostProcessor.referenceNames").text = var_name
-                ET.SubElement(post_proc, "stringProp", name="JSONPostProcessor.jsonPathExprs").text = jp_expr
-                ET.SubElement(post_proc, "stringProp", name="JSONPostProcessor.match_numbers").text = "1"
-                ET.SubElement(post_proc, "stringProp", name="JSONPostProcessor.defaultValues").text = ""
+                ET.SubElement(
+                    post_proc, "stringProp", name="JSONPostProcessor.referenceNames"
+                ).text = var_name
+                ET.SubElement(
+                    post_proc, "stringProp", name="JSONPostProcessor.jsonPathExprs"
+                ).text = jp_expr
+                ET.SubElement(
+                    post_proc, "stringProp", name="JSONPostProcessor.match_numbers"
+                ).text = "1"
+                ET.SubElement(
+                    post_proc, "stringProp", name="JSONPostProcessor.defaultValues"
+                ).text = ""
                 ET.SubElement(sampler_hash_tree, "hashTree")
 
             # 断言 (Response Assertion)
@@ -239,8 +278,12 @@ class JmxGenerator:
                     ET.SubElement(resp_ass, "stringProp", name="Assertion.test_field").text = (
                         "Assertion.response_code"
                     )
-                    ET.SubElement(resp_ass, "intProp", name="Assertion.test_type").text = "8"  # Equals
-                    patterns = ET.SubElement(resp_ass, "collectionProp", name="Asserion.test_strings")
+                    ET.SubElement(resp_ass, "intProp", name="Assertion.test_type").text = (
+                        "8"  # Equals
+                    )
+                    patterns = ET.SubElement(
+                        resp_ass, "collectionProp", name="Asserion.test_strings"
+                    )
                     ET.SubElement(patterns, "stringProp", name="").text = exp_status
                     ET.SubElement(sampler_hash_tree, "hashTree")
 

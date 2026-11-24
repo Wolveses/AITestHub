@@ -81,9 +81,7 @@ def build_payload(asset) -> dict:
         "request_headers": _strip_sensitive_headers(getattr(asset, "headers", {})),
         "request_body": _dump_limited(getattr(asset, "body", None)),
         "response_status": getattr(asset, "response_status", 0) or 0,
-        "response_headers": _strip_sensitive_headers(
-            getattr(asset, "response_headers", {})
-        ),
+        "response_headers": _strip_sensitive_headers(getattr(asset, "response_headers", {})),
         "response_body": _dump_limited(getattr(asset, "response_body", None)),
     }
 

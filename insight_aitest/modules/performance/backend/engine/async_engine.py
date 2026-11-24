@@ -67,7 +67,11 @@ class AsyncPerfEngine:
         self.on_metrics_tick = on_metrics_tick
 
         # 若自定义参数中明确指定了并发、持续时长或预热时间，动态以 custom_properties 为最高优先级
-        prop_digits = {k.lower(): int(str(v).strip()) for k, v in self.custom_properties.items() if str(v).strip().isdigit()}
+        prop_digits = {
+            k.lower(): int(str(v).strip())
+            for k, v in self.custom_properties.items()
+            if str(v).strip().isdigit()
+        }
         for k in ("concurrency", "threads", "num_threads", "thread_num", "vusers", "users"):
             if k in prop_digits and prop_digits[k] > 0:
                 self.concurrency = prop_digits[k]
@@ -190,8 +194,7 @@ class AsyncPerfEngine:
             url = f"http://{url}"
 
         headers = {
-            k: self._replace_vars(str(v), context_vars)
-            for k, v in step.get("headers", {}).items()
+            k: self._replace_vars(str(v), context_vars) for k, v in step.get("headers", {}).items()
         }
 
         body = step.get("body")

@@ -90,9 +90,7 @@ async def create_prompt(request: Request, body: dict):
     mcp_url = f"{base}/mcp"
     triage_mode = "regenerate" if mode == "regenerate" else "auto"
     triage = svc.triage_cases(db, cases, mode=triage_mode)
-    action_required = sum(
-        triage["summary"][key] for key in ("create", "fix", "regenerate")
-    )
+    action_required = sum(triage["summary"][key] for key in ("create", "fix", "regenerate"))
 
     result = {
         "ok": True,
@@ -113,14 +111,18 @@ async def create_prompt(request: Request, body: dict):
     if mode in ("auto", "regenerate") and action_required == 0:
         return result
 
-    token, row = mcp_tokens.create_token(project_id, name=f"本地 Agent {datetime.now():%m-%d %H:%M}")
+    token, row = mcp_tokens.create_token(
+        project_id, name=f"本地 Agent {datetime.now():%m-%d %H:%M}"
+    )
     if mode in ("auto", "regenerate"):
         # 新建、修复、重新生成共用同一套文案
         prompt = build_auto_prompt(cases, token, mcp_url)
     else:
         prompt = build_prompt(valid_ids, token, mcp_url, mode=mode)
     for case in cases:
-        svc.record_event(db, case, "prompt_ready", "已生成本地编写文案", {"token_id": row.id, "mode": mode})
+        svc.record_event(
+            db, case, "prompt_ready", "已生成本地编写文案", {"token_id": row.id, "mode": mode}
+        )
     result.update(
         {
             "prompt": prompt,
@@ -210,9 +212,7 @@ def authoring_status(case_ids: str = Query("")):
 
 
 @router.get("/active")
-def authoring_active(
-    project_id: int = Query(...), limit: int = Query(50, ge=1, le=200)
-):
+def authoring_active(project_id: int = Query(...), limit: int = Query(50, ge=1, le=200)):
     """当前项目进行中的编写任务（已入库、未发起的都不返回）。"""
     db = get_automation_db()
     now = datetime.now()
@@ -271,7 +271,10 @@ def authoring_active(
                 "last_error": "",
                 "updated_at": event.created_at.isoformat(),
                 "busy": False,
-                "latest_event": {"message": event.message, "created_at": event.created_at.isoformat()},
+                "latest_event": {
+                    "message": event.message,
+                    "created_at": event.created_at.isoformat(),
+                },
             }
         )
         if len(out) >= limit:

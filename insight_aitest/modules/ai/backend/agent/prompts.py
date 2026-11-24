@@ -68,4 +68,3 @@ def build_agent_chat_message(has_task_context: bool = False) -> str:
     has_task_context=True 时使用任务感知提示词，让 LLM 意识到当前有活跃任务。
     """
     return _AGENT_CHAT_WITH_TASK if has_task_context else _AGENT_CHAT
-

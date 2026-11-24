@@ -98,9 +98,7 @@ def _is_sensitive_header(key: str) -> bool:
 def clean_headers(headers: dict | None) -> dict:
     """剔除凭证、Cookie 与浏览器噪声头，只保留可复用的业务头。"""
     return {
-        str(key): value
-        for key, value in (headers or {}).items()
-        if not _is_sensitive_header(key)
+        str(key): value for key, value in (headers or {}).items() if not _is_sensitive_header(key)
     }
 
 
@@ -144,7 +142,9 @@ def normalize_segment(segment: str) -> str:
         return segment
     if segment.isdigit():
         return "{id}"
-    if re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", segment):
+    if re.fullmatch(
+        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", segment
+    ):
         return "{uuid}"
     if re.fullmatch(r"[0-9a-fA-F]{16,}", segment):
         return "{hash}"

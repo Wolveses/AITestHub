@@ -202,6 +202,7 @@ def clone_env(
 @router.post("/test-custom")
 async def test_custom_env(body: EnvTestPayload) -> dict:
     """对表单中填写的临时环境与前置脚本进行调试与连通性测试。"""
+
     class _TempEnv:
         id = 0
         project_id = body.project_id or 0
@@ -286,8 +287,10 @@ async def test_project_script(
         target_env = db.default_env(project_id)
 
     if target_env is None:
+
         class _TempEnv:
             pass
+
         target_env = _TempEnv()
         target_env.id = 0
         target_env.project_id = project_id
@@ -304,4 +307,3 @@ async def test_project_script(
         overrides["auth_script"] = body.auth_script
 
     return await asyncio.to_thread(test_env, target_env, overrides)
-

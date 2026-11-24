@@ -335,18 +335,14 @@ def batch_assign(body: BatchAssignRequest, db: TestCaseDatabase = Depends(get_tc
 
 
 @router.post("/batch-delete")
-def batch_delete_cases(
-    body: BatchDeleteRequest, db: TestCaseDatabase = Depends(get_tc_db)
-) -> dict:
+def batch_delete_cases(body: BatchDeleteRequest, db: TestCaseDatabase = Depends(get_tc_db)) -> dict:
     """批量删除测试用例。"""
     deleted = db.delete_cases_batch(body.case_ids)
     return {"deleted": deleted, "total": len(body.case_ids)}
 
 
 @router.post("/batch-sync")
-def batch_sync_cases(
-    req: BatchSyncRequest, db: TestCaseDatabase = Depends(get_tc_db)
-) -> dict:
+def batch_sync_cases(req: BatchSyncRequest, db: TestCaseDatabase = Depends(get_tc_db)) -> dict:
     """批次同步/导入：选中用例 → ready + 绑定 project_id/version_id/folder_id；未选中可删。"""
     if req.delete_unselected and not req.batch_id:
         raise HTTPException(
@@ -364,9 +360,7 @@ def batch_sync_cases(
         fields_to_update["folder_id"] = req.folder_id
 
     if req.batch_id:
-        synced = db.update_cases_in_batch(
-            req.case_ids, req.batch_id, **fields_to_update
-        )
+        synced = db.update_cases_in_batch(req.case_ids, req.batch_id, **fields_to_update)
         deleted = 0
         if req.delete_unselected:
             unselected = db.list_case_ids_by_batch_excluding(req.batch_id, req.case_ids)
@@ -380,9 +374,7 @@ def batch_sync_cases(
 
 
 @router.get("/batch/{batch_id}", response_model=list[CaseOut])
-def get_batch_cases(
-    batch_id: str, db: TestCaseDatabase = Depends(get_tc_db)
-) -> list[CaseOut]:
+def get_batch_cases(batch_id: str, db: TestCaseDatabase = Depends(get_tc_db)) -> list[CaseOut]:
     """按 batch_id 列出同批次用例（用例审阅面板批次视图用）。"""
     return [_out(c) for c in db.list_cases_by_batch(batch_id)]
 

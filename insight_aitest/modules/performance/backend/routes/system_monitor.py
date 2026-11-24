@@ -122,12 +122,12 @@ async def get_performance_trend(
             if container:
                 query = f'sum(rate(container_cpu_usage_seconds_total{{job="{job}",name="{container}"}}[1m])) * 100'
             else:
-                query = f'(1 - avg(rate(node_cpu_seconds_total{{job="{job}",mode="idle"}}[1m]))) * 100'
+                query = (
+                    f'(1 - avg(rate(node_cpu_seconds_total{{job="{job}",mode="idle"}}[1m]))) * 100'
+                )
         else:
             if container:
-                query = (
-                    f'sum(container_memory_rss{{job="{job}",name="{container}"}}) / 1024 / 1024'
-                )
+                query = f'sum(container_memory_rss{{job="{job}",name="{container}"}}) / 1024 / 1024'
             else:
                 query = f'(1 - (node_memory_MemAvailable_bytes{{job="{job}"}} / node_memory_MemTotal_bytes{{job="{job}"}})) * 100'
 

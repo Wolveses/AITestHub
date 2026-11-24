@@ -67,6 +67,7 @@ def _run_scheduled_suite(sched_id: int) -> None:
     if sched.environment_id is not None:
         try:
             from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
+
             env = get_automation_db().get_env(sched.environment_id)
         except Exception:
             env = None

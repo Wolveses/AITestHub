@@ -95,13 +95,17 @@ class JMeterCliEngine:
             self._emit_log(f"[ERROR] {err}")
             raise FileNotFoundError(err)
 
-        self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] 找到 JMeter 运行程序: {jmeter_bin}")
+        self._emit_log(
+            f"[{datetime.now().strftime('%H:%M:%S')}] 找到 JMeter 运行程序: {jmeter_bin}"
+        )
         temp_dir = tempfile.mkdtemp(prefix=f"perf_jmeter_{self.run_id}_")
         jmx_file = os.path.join(temp_dir, "plan.jmx")
         jtl_file = os.path.join(temp_dir, "result.jtl")
 
         jmx_to_execute = JmxParser.parameterize_thread_group(self.jmx_content)
-        jmx_to_execute = JmxParser.adjust_thread_group_for_properties(jmx_to_execute, self.custom_properties)
+        jmx_to_execute = JmxParser.adjust_thread_group_for_properties(
+            jmx_to_execute, self.custom_properties
+        )
         with open(jmx_file, "w", encoding="utf-8") as f:
             f.write(jmx_to_execute)
 
@@ -116,15 +120,19 @@ class JMeterCliEngine:
             jtl_file,
         ]
 
-        is_distributed = (self.exec_mode == "distributed" and bool(self.slave_hosts))
+        is_distributed = self.exec_mode == "distributed" and bool(self.slave_hosts)
         prop_prefix = "-G" if is_distributed else "-J"
 
         if is_distributed:
-            self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] 启用分布式集群压测模式，Master 调度远程从机: {self.slave_hosts}")
+            self._emit_log(
+                f"[{datetime.now().strftime('%H:%M:%S')}] 启用分布式集群压测模式，Master 调度远程从机: {self.slave_hosts}"
+            )
             cmd.extend(["-R", self.slave_hosts, "-X"])
             cmd.append("-Jserver.rmi.ssl.disable=true")
         else:
-            self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] 启用本地单机压测模式 (Master 本机施压)")
+            self._emit_log(
+                f"[{datetime.now().strftime('%H:%M:%S')}] 启用本地单机压测模式 (Master 本机施压)"
+            )
 
         # 动态透传自定义参数 (支持用户脚本中任意 __P、__property、props.get 属性)
         # 统一由脚本动态参数全面控制并发、时长、预热及业务变量，不再写死硬编码兜底参数
@@ -140,7 +148,9 @@ class JMeterCliEngine:
 
         returncode = await self._spawn_and_wait(cmd)
 
-        self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] JMeter 执行结束，退出码: {returncode}")
+        self._emit_log(
+            f"[{datetime.now().strftime('%H:%M:%S')}] JMeter 执行结束，退出码: {returncode}"
+        )
 
         if self._stopped:
             self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] ⚠️ 测试已被用户手动停止")
@@ -175,9 +185,13 @@ class JMeterCliEngine:
             raise RuntimeError(err_msg)
 
         # 解析 JTL 文件
-        self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] 开始解析 JTL 采样结果数据: {jtl_file}")
+        self._emit_log(
+            f"[{datetime.now().strftime('%H:%M:%S')}] 开始解析 JTL 采样结果数据: {jtl_file}"
+        )
         report = self._parse_jtl(jtl_file)
-        self._emit_log(f"[{datetime.now().strftime('%H:%M:%S')}] 解析完成: 样本总数={report.get('total_samples', 0)}, 失败={report.get('failed_samples', 0)}, 错误率={report.get('error_rate', 0)}%, 平均耗时={report.get('avg_rt_ms', 0)}ms, TPS={report.get('avg_tps', 0)}")
+        self._emit_log(
+            f"[{datetime.now().strftime('%H:%M:%S')}] 解析完成: 样本总数={report.get('total_samples', 0)}, 失败={report.get('failed_samples', 0)}, 错误率={report.get('error_rate', 0)}%, 平均耗时={report.get('avg_rt_ms', 0)}ms, TPS={report.get('avg_tps', 0)}"
+        )
 
         try:
             shutil.rmtree(temp_dir, ignore_errors=True)
@@ -304,7 +318,9 @@ class JMeterCliEngine:
                     thread_name = row.get("threadName", "")
                     url = row.get("URL", "")
                     ts = row.get("timeStamp", "")
-                    bytes_val = int(row.get("bytes", 0)) if str(row.get("bytes", "")).isdigit() else 0
+                    bytes_val = (
+                        int(row.get("bytes", 0)) if str(row.get("bytes", "")).isdigit() else 0
+                    )
 
                     url_clean = (url or "").strip().lower()
                     m_tx = tx_pattern.search(rm)
@@ -382,7 +398,9 @@ class JMeterCliEngine:
         if self.duration_seconds is not None and self.duration_seconds > 0:
             effective_duration = float(self.duration_seconds)
         else:
-            ts_list = [int(s["timeStamp"]) for s in samples if str(s.get("timeStamp", "")).isdigit()]
+            ts_list = [
+                int(s["timeStamp"]) for s in samples if str(s.get("timeStamp", "")).isdigit()
+            ]
             if ts_list and max(ts_list) > min(ts_list):
                 effective_duration = max(0.1, (max(ts_list) - min(ts_list)) / 1000.0)
             elif rts:
@@ -399,20 +417,22 @@ class JMeterCliEngine:
             g_failed = sum(1 for s in group if not s["success"])
             g_rts = sorted(s["elapsed"] for s in group)
             g_avg = round(sum(g_rts) / g_total, 1) if g_total else 0.0
-            sampler_summary.append({
-                "label": lbl,
-                "is_transaction": is_tx,
-                "samples": g_total,
-                "failed": g_failed,
-                "error_rate": round(g_failed / g_total * 100.0, 2) if g_total else 0.0,
-                "avg_rt": g_avg,
-                "min_rt": round(g_rts[0], 1) if g_rts else 0.0,
-                "max_rt": round(g_rts[-1], 1) if g_rts else 0.0,
-                "p90_rt": _calc_pct(g_rts, 0.9),
-                "p95_rt": _calc_pct(g_rts, 0.95),
-                "p99_rt": _calc_pct(g_rts, 0.99),
-                "tps": round(g_total / effective_duration, 2),
-            })
+            sampler_summary.append(
+                {
+                    "label": lbl,
+                    "is_transaction": is_tx,
+                    "samples": g_total,
+                    "failed": g_failed,
+                    "error_rate": round(g_failed / g_total * 100.0, 2) if g_total else 0.0,
+                    "avg_rt": g_avg,
+                    "min_rt": round(g_rts[0], 1) if g_rts else 0.0,
+                    "max_rt": round(g_rts[-1], 1) if g_rts else 0.0,
+                    "p90_rt": _calc_pct(g_rts, 0.9),
+                    "p95_rt": _calc_pct(g_rts, 0.95),
+                    "p99_rt": _calc_pct(g_rts, 0.99),
+                    "tps": round(g_total / effective_duration, 2),
+                }
+            )
 
         return {
             "total_samples": total,

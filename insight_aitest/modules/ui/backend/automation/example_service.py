@@ -100,9 +100,11 @@ def _build_lessons(case, db) -> list[dict]:
                 "title": contract.redact(entry.title or ""),
                 "content": contract.redact(_clip(entry.content, LESSON_CHAR_LIMIT)),
                 "hits": int(entry.hits or 0),
-                "updated_at": (entry.updated_at or "").strftime("%Y-%m-%d")
-                if getattr(entry, "updated_at", None)
-                else "",
+                "updated_at": (
+                    (entry.updated_at or "").strftime("%Y-%m-%d")
+                    if getattr(entry, "updated_at", None)
+                    else ""
+                ),
             }
         )
     return out
@@ -173,9 +175,9 @@ def build_example_payload(
         "lessons": _build_lessons(case, db),
         "known_routes": _known_routes(case, db),
         "examples": _build_examples(case, db, max(1, min(5, int(max_examples or MAX_EXAMPLES)))),
-        "assets": contract.asset_index(int(case.project_id))[:MAX_ASSET_FILES]
-        if include_assets
-        else [],
+        "assets": (
+            contract.asset_index(int(case.project_id))[:MAX_ASSET_FILES] if include_assets else []
+        ),
         "template": _template(site),
         "note": "项目实测 lesson 与 known_traps 冲突时以 lesson 为准；与本次浏览器快照冲突时以快照为准。",
         "stats": {},

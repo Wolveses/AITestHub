@@ -19,7 +19,10 @@ from insight_aitest.modules.ui.backend.automation.task_models import (
     UiTaskRun,
 )
 from insight_aitest.modules.ui.backend.automation.task_runner import execute_task, is_task_running
-from insight_aitest.modules.ui.backend.scheduler.manager import _parse_cron, get_ui_scheduler_manager
+from insight_aitest.modules.ui.backend.scheduler.manager import (
+    _parse_cron,
+    get_ui_scheduler_manager,
+)
 
 router = APIRouter(prefix="/automation/tasks", tags=["ui-tasks"])
 
@@ -163,7 +166,9 @@ def update_task(task_id: int, req: UpdateTaskRequest) -> dict[str, Any]:
             raise HTTPException(400, "选定的环境不存在或不属于该项目")
         fields["env_id"] = req.env_id
 
-    cron_expr = req.cron_expression.strip() if req.cron_expression is not None else task.cron_expression
+    cron_expr = (
+        req.cron_expression.strip() if req.cron_expression is not None else task.cron_expression
+    )
     cron_enabled = req.cron_enabled if req.cron_enabled is not None else task.cron_enabled
 
     if cron_enabled:
@@ -248,7 +253,9 @@ def get_importable_cases(task_id: int, project_id: int = Query(...)) -> dict[str
         raise HTTPException(404, "任务不存在")
 
     # 查同项目下所有已实现的用例
-    all_implemented, _ = db.list_cases(project_id=project_id, status=CaseStatus.IMPLEMENTED, page_size=200)
+    all_implemented, _ = db.list_cases(
+        project_id=project_id, status=CaseStatus.IMPLEMENTED, page_size=200
+    )
     already_ids = db.get_task_case_ids(task_id)
 
     # 按 category_path 聚合（空目录自然不会被添加）
@@ -318,7 +325,9 @@ def trigger_task_run(task_id: int) -> dict[str, Any]:
 
 
 @router.get("/{task_id}/runs")
-def list_task_runs(task_id: int, limit: int = Query(default=30, ge=1, le=100)) -> list[dict[str, Any]]:
+def list_task_runs(
+    task_id: int, limit: int = Query(default=30, ge=1, le=100)
+) -> list[dict[str, Any]]:
     """获取任务的历史执行记录。"""
     db = get_automation_db()
     task = db.get_task(task_id)

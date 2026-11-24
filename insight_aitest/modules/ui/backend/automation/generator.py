@@ -352,7 +352,6 @@ SYSTEM_PROMPT = """你是资深 Playwright 测试工程师。你的任务是通�
 """
 
 
-
 def _now() -> datetime:
     return datetime.now()
 
@@ -402,7 +401,9 @@ def _truncate(text: str, limit: int = OBS_LIMIT) -> str:
 MAX_PROMPT_CHARS = 20000
 
 
-def _trim_messages(messages: list[dict], budget: int = MAX_PROMPT_CHARS, keep_recent: int = 8) -> list[dict]:
+def _trim_messages(
+    messages: list[dict], budget: int = MAX_PROMPT_CHARS, keep_recent: int = 8
+) -> list[dict]:
     """保留系统提示 + 任务说明 + 最近若干条观察，丢弃更早的探索记录。"""
     head = messages[:2]
     used = sum(len(m.get("content") or "") for m in head)
@@ -1021,7 +1022,11 @@ def _inventory_schema(inventory: list[dict], case_text: str = "") -> list[dict]:
         # 只有「与本用例无关」的控件才补占位值；相关控件的空值是真实执行数据
         # （例如「用户名称为空」用例），绝不能用 auto 覆盖
         if unique and not related and not default:
-            default = "auto@example.com" if ("邮箱" in raw_label or "email" in raw_label.lower()) else "auto"
+            default = (
+                "auto@example.com"
+                if ("邮箱" in raw_label or "email" in raw_label.lower())
+                else "auto"
+            )
         if not related:
             desc += "（未在用例步骤中提到，由系统自动处理）"
         name = _param_name(label, index, used)
@@ -1057,7 +1062,9 @@ def _format_params(schema: list[dict]) -> str:
                 extra += "，可选值：" + "、".join(str(o) for o in item["options"])
             if item.get("unique"):
                 extra += "，每次运行自动追加唯一后缀"
-            lines.append(f'- params["{item["name"]}"] ← 「{item["label"]}」（{item["type"]}{extra}）')
+            lines.append(
+                f'- params["{item["name"]}"] ← 「{item["label"]}」（{item["type"]}{extra}）'
+            )
     else:
         lines.append("本用例没有需要人工调整的参数，表单数据由系统自动处理。")
     if auto:
@@ -1065,7 +1072,9 @@ def _format_params(schema: list[dict]) -> str:
         for item in auto:
             value = item.get("default")
             pairs.append(f"{item['name']}={'空' if value in (None, '') else value}")
-        lines.append("其余控件由系统自动填充（必填项生成占位值、非必填留空），可直接读取但不要修改：")
+        lines.append(
+            "其余控件由系统自动填充（必填项生成占位值、非必填留空），可直接读取但不要修改："
+        )
         lines.append("、".join(pairs))
     return "\n".join(lines)
 
@@ -1196,7 +1205,7 @@ def _apply_patches(source: str, payload) -> tuple[str, str]:
     if isinstance(payload, dict):
         payload = [payload]
     if not isinstance(payload, list) or not payload:
-        return source, "patch 必须是非空数组：[{\"find\": \"...\", \"replace\": \"...\"}]"
+        return source, 'patch 必须是非空数组：[{"find": "...", "replace": "..."}]'
     if len(payload) > 12:
         return source, "单次补丁最多 12 段，请拆成更小的改动"
     result = source
@@ -1211,7 +1220,10 @@ def _apply_patches(source: str, payload) -> tuple[str, str]:
             replace = "" if replace is None else str(replace)
         count = result.count(find)
         if count == 0:
-            return source, f"第 {index} 段补丁的 find 在脚本中不存在（可能上一段补丁已改动这段代码）"
+            return (
+                source,
+                f"第 {index} 段补丁的 find 在脚本中不存在（可能上一段补丁已改动这段代码）",
+            )
         if count > 1:
             return source, f"第 {index} 段补丁的 find 命中 {count} 处，请补充上下文保证唯一"
         result = result.replace(find, replace, 1)
@@ -1270,11 +1282,14 @@ def _catalog_section(root: Path, package: str) -> list[str]:
                     if isinstance(sub, ast.FunctionDef) and not sub.name.startswith("_"):
                         sub_doc = (ast.get_docstring(sub) or "").split("\n")[0].strip()
                         lines.append(
-                            f"    · {sub.name}({_signature(sub)})" + (f"  # {sub_doc}" if sub_doc else "")
+                            f"    · {sub.name}({_signature(sub)})"
+                            + (f"  # {sub_doc}" if sub_doc else "")
                         )
             elif isinstance(node, ast.FunctionDef) and not node.name.startswith("_"):
                 doc = (ast.get_docstring(node) or "").split("\n")[0].strip()
-                lines.append(f"- {module}.{node.name}({_signature(node)})" + (f"  # {doc}" if doc else ""))
+                lines.append(
+                    f"- {module}.{node.name}({_signature(node)})" + (f"  # {doc}" if doc else "")
+                )
     return lines
 
 
@@ -1339,7 +1354,10 @@ def stage_pages(
 
     for item in payload:
         if not isinstance(item, dict):
-            return "pages 必须是对象数组：[{\"path\": \"common/x.py\" 或 \"pages/x.py\", \"content\": \"...\"}]", None
+            return (
+                'pages 必须是对象数组：[{"path": "common/x.py" 或 "pages/x.py", "content": "..."}]',
+                None,
+            )
         rel = str(item.get("path") or "").strip().replace("\\", "/")
         content = str(item.get("content") or "")
         parts = rel.split("/")
@@ -1604,7 +1622,8 @@ class GenerationJob:
                 "message": "playwright MCP 未提供 browser_* 工具，请检查 @playwright/mcp 安装",
             }
         known_tools = {
-            str(tool.get("name") or "") for tool in client.list_tools()
+            str(tool.get("name") or "")
+            for tool in client.list_tools()
             if str(tool.get("name") or "").startswith("browser_")
         } - BLOCKED_TOOLS
 
@@ -1634,8 +1653,7 @@ class GenerationJob:
         if lesson_text:
             user_parts.append(
                 "反面样本（本项目历史失败的错题库，含踩过的坑与已验证的解决方案，"
-                "写脚本前先看，避免重复踩坑）：\n"
-                + lesson_text
+                "写脚本前先看，避免重复踩坑）：\n" + lesson_text
             )
         history_text = _case_failure_history(case, self.db)
         if history_text:
@@ -1663,7 +1681,9 @@ class GenerationJob:
         if is_fix:
             current = paths.case_script(int(case.project_id), int(case.id))
             if current.exists():
-                user_parts.append("当前脚本：\n```python\n" + current.read_text(encoding="utf-8") + "\n```")
+                user_parts.append(
+                    "当前脚本：\n```python\n" + current.read_text(encoding="utf-8") + "\n```"
+                )
             if case.last_error_message:
                 user_parts.append(
                     f"上次执行失败（{case.last_error_category or '未知'}）：\n{case.last_error_message[:4000]}"
@@ -1727,7 +1747,8 @@ class GenerationJob:
                         "content": (
                             f"已自动打开 {target_url}，下面是当前页面快照。\n"
                             "后续 browser_click / browser_type 的 target 只能取自下面的 ref（形如 e125），"
-                            "禁止使用 get_by_role 表达式或中文描述。\n\n" + _truncate(snap, SNAP_LIMIT)
+                            "禁止使用 get_by_role 表达式或中文描述。\n\n"
+                            + _truncate(snap, SNAP_LIMIT)
                         ),
                     }
                 )
@@ -1850,7 +1871,7 @@ class GenerationJob:
                         "role": "user",
                         "content": "输出不是合法 JSON（也可能是输出被长度上限截断了）。请只输出一个 JSON 对象，"
                         "不要解释段落、不要用 ``` 包裹、不要在 JSON 前后写文字；"
-                        "字符串内换行写成 \\n，双引号转义为 \\\"，代码整体作为脚本字符串值。"
+                        '字符串内换行写成 \\n，双引号转义为 \\"，代码整体作为脚本字符串值。'
                         "内容过长时不要重复贴已有公共代码，只给本次新增/修改部分。"
                         '每轮形如 {"thought": "查看页面结构", "tool": "browser_snapshot", "args": {}}。',
                     }
@@ -1918,7 +1939,9 @@ class GenerationJob:
                         "error_category": ErrorCategory.MODEL,
                         "message": f"探索预算用尽（{MAX_MODEL_CALLS} 次）仍未给出有效工具名，已终止",
                     }
-                self._write_log({"type": "unknown_tool", "tool": tool, "reply": _truncate(reply, 800)})
+                self._write_log(
+                    {"type": "unknown_tool", "tool": tool, "reply": _truncate(reply, 800)}
+                )
                 sig = (reply or "").strip()[:400]
                 unknown_replies[sig] = unknown_replies.get(sig, 0) + 1
                 if unknown_replies[sig] >= 3:
@@ -1947,9 +1970,7 @@ class GenerationJob:
                 # 探索不足就产出脚本，多半是凭首页快照猜后续步骤；先要求补足真实操作
                 if self.tool_calls < MIN_EXPLORE_CALLS and early_finish < 2 and not is_fix:
                     early_finish += 1
-                    self._write_log(
-                        {"type": "finish_too_early", "tool_calls": self.tool_calls}
-                    )
+                    self._write_log({"type": "finish_too_early", "tool_calls": self.tool_calls})
                     messages.append({"role": "assistant", "content": reply})
                     messages.append(
                         {
@@ -2148,9 +2169,7 @@ class GenerationJob:
                     continue
                 if staged is not None:
                     self._staged_pages = staged
-                    self._write_log(
-                        {"type": "pages_staged", "count": len(pages_payload or [])}
-                    )
+                    self._write_log({"type": "pages_staged", "count": len(pages_payload or [])})
 
                 last_source = source
                 concurrency.set_progress(self.case_id, "首跑验证", "本地执行脚本验证")
@@ -2232,7 +2251,7 @@ class GenerationJob:
                             "补丁无法表达时才输出完整 script。\n"
                             "提示：按钮文案必须与快照里实际出现的文本一致（用例写「保存」，界面可能是「确定」）；"
                             "element(s) not found 多半是可访问名带图标字符，去掉 exact=True 改用子串匹配；"
-                            "get_by_label 超时说明 label 未关联 input；get_by_role(\"textbox\") 序号错位或命中 disabled 密码框时，"
+                            'get_by_label 超时说明 label 未关联 input；get_by_role("textbox") 序号错位或命中 disabled 密码框时，'
                             "先用 browser_evaluate 枚举 [role=dialog] input 的 type/placeholder/disabled，再按 placeholder 等属性定位；"
                             "strict mode violation 是文案前缀撞车，按钮改用 exact=True；"
                             "common 函数返回 Locator 时不要下标访问，用 .nth(i)。\n"
@@ -2254,13 +2273,17 @@ class GenerationJob:
                 args.pop("filename", None)
             # 模型常把 element（人类可读描述）或 Playwright 表达式当选择器传，缺 target 会被 MCP 拒绝
             invalid_target = ""
-            if tool in (
-                "browser_click",
-                "browser_type",
-                "browser_hover",
-                "browser_select_option",
-                "browser_press_key",
-            ) and not str(args.get("target") or "").strip():
+            if (
+                tool
+                in (
+                    "browser_click",
+                    "browser_type",
+                    "browser_hover",
+                    "browser_select_option",
+                    "browser_press_key",
+                )
+                and not str(args.get("target") or "").strip()
+            ):
                 for k in ("element", "selector", "ref", "name"):
                     v = args.get(k)
                     if not (isinstance(v, str) and v.strip()):
@@ -2297,7 +2320,7 @@ class GenerationJob:
                     {
                         "role": "user",
                         "content": (
-                            f'target 收到了 Playwright 表达式「{invalid_target}」，MCP 不接受这种写法。'
+                            f"target 收到了 Playwright 表达式「{invalid_target}」，MCP 不接受这种写法。"
                             "请直接看最近一次快照，把 target 写成快照里的 ref（形如 e125），"
                             "或能唯一定位的标准 CSS（如 [role=dialog] input）；"
                             "脚本里才用 page.get_by_role(...)，探索阶段必须用 ref。"
@@ -2335,9 +2358,7 @@ class GenerationJob:
                 continue
             # ref 真实性校验：快照被截断时模型会凭记忆臆造 e125 之类的 ref，
             # 不拦的话每次都要等浏览器报错、模型再猜，几轮就把预算烧光。
-            ref_match = re.fullmatch(
-                r"(?:ref=)?(e\d+)", str(args.get("target") or "").strip()
-            )
+            ref_match = re.fullmatch(r"(?:ref=)?(e\d+)", str(args.get("target") or "").strip())
             if ref_match and last_refs and ref_match.group(1) not in last_refs:
                 ref = ref_match.group(1)
                 self.tool_calls += 1
@@ -2355,8 +2376,7 @@ class GenerationJob:
                         "status": GenerationStatus.FAILED,
                         "error_category": ErrorCategory.MODEL,
                         "message": (
-                            f"模型反复使用快照中不存在的 ref（{ref}），"
-                            "已终止以免继续消耗配额"
+                            f"模型反复使用快照中不存在的 ref（{ref}），" "已终止以免继续消耗配额"
                         ),
                     }
                 messages.append({"role": "assistant", "content": reply})
@@ -2507,7 +2527,7 @@ class GenerationJob:
                                 + "\n\n【参数结构】系统按实测控件与用例步骤提取了参数："
                                 "与步骤相关的控件是可编辑参数，其余控件由系统自动填充"
                                 "（必填项生成占位值、非必填留空）。测试函数必须声明 params fixture："
-                                "def test_xxx(page, params)，控件的业务取值一律写成 params[\"参数名\"]，"
+                                'def test_xxx(page, params)，控件的业务取值一律写成 params["参数名"]，'
                                 "禁止写死；参数名必须原样使用：\n"
                                 + _format_params(param_schema)
                                 + "\nunique=true 的参数由运行器自动追加运行时间后缀，不要自己再拼时间戳。"
@@ -2622,7 +2642,11 @@ class GenerationJob:
             self.validate_artifacts_rel = result.get("artifacts_rel_path") or ""
             return result
         except EnvMissingError as e:
-            return {"run_status": "error", "error_category": ErrorCategory.ENV, "error_message": str(e)}
+            return {
+                "run_status": "error",
+                "error_category": ErrorCategory.ENV,
+                "error_message": str(e),
+            }
         except Exception as e:
             return {
                 "run_status": "error",

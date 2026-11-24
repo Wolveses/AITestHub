@@ -93,6 +93,7 @@ def execute_case(
     if environment_id is not None:
         try:
             from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
+
             env = get_automation_db().get_env(environment_id)
         except Exception:
             env = None
@@ -103,12 +104,14 @@ def execute_case(
         if project_id:
             try:
                 from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
+
                 env = get_automation_db().default_env(project_id)
             except Exception:
                 env = None
 
     if env:
         import copy
+
         content = copy.deepcopy(content)
         content["base_url"] = env.base_url
         initial_vars = getattr(env, "variables", None) or {}
@@ -116,6 +119,7 @@ def execute_case(
         # 尝试通过项目前置脚本自动获取 token 并组装 Authorization: Bearer <token>
         try:
             from insight_aitest.modules.ui.backend.automation.env_service import prepare_auth
+
             auth = prepare_auth(env)
             if auth.ok and auth.token:
                 raw_prefix = (getattr(env, "token_prefix", "") or "").strip()

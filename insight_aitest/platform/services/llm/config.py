@@ -47,7 +47,9 @@ class LLMConfig:
     rerank_enabled: bool = False  # 默认关，避免拖慢现有 RAG；按需开启
     rerank_fetch_k: int = 20  # rerank 候选数（RRF 融合后挑选前 N 条送入重排，默认 20）
     rerank_provider: str = "llm"  # "cross_encoder" (外部 BGE/Cohere API) | "llm" (大模型打分兜底)
-    rerank_base_url: str = ""  # Cross-Encoder Rerank API Base URL (如 SiliconFlow / 阿里百炼 / 本地 TEI)
+    rerank_base_url: str = (
+        ""  # Cross-Encoder Rerank API Base URL (如 SiliconFlow / 阿里百炼 / 本地 TEI)
+    )
     rerank_api_key: str = ""  # Rerank 独立 API Key（为空时复用 llm_api_key）
     rerank_model: str = "BAAI/bge-reranker-v2-m3"  # Rerank 模型名
 

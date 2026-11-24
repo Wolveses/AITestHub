@@ -168,9 +168,7 @@ class PerfRun(MappedAsDataclass, Base, kw_only=True):
         "sampler_summary_json", JSON, default_factory=list
     )
     # 结构化 JTL 样本明细行（前数千条）
-    jtl_rows: Mapped[list[dict]] = mapped_column(
-        "jtl_rows_json", JSON, default_factory=list
-    )
+    jtl_rows: Mapped[list[dict]] = mapped_column("jtl_rows_json", JSON, default_factory=list)
     # 原始 JTL 文件内容文本（CSV 格式）
     jtl_content: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     # 运行时控制台完整输出文本
@@ -185,9 +183,7 @@ class PerfSlaveNode(MappedAsDataclass, Base, kw_only=True):
     """分布式 JMeter Slave 从机节点池管理表。"""
 
     __tablename__ = "perf_slave_nodes"
-    __table_args__ = (
-        Index("idx_perf_slave_nodes_project", "project_id"),
-    )
+    __table_args__ = (Index("idx_perf_slave_nodes_project", "project_id"),)
 
     id: Mapped[int | None] = mapped_column(
         Integer, primary_key=True, autoincrement=True, default=None
@@ -200,6 +196,8 @@ class PerfSlaveNode(MappedAsDataclass, Base, kw_only=True):
     description: Mapped[str] = mapped_column(Text, default="")
     cpu_cores: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     memory_gb: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
-    last_heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    last_heartbeat_at: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True, default=None
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, default_factory=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default_factory=datetime.now)

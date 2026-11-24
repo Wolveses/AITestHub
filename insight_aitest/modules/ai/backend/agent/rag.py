@@ -119,9 +119,7 @@ class RagAgent:
         # 检索是同步阻塞调用（embedding HTTP + sqlite KNN），放线程池，
         # 避免首个事件发出前卡住事件循环。
         scored = (
-            await asyncio.to_thread(
-                self._retrieve, query, document_ids, project_id=project_id
-            )
+            await asyncio.to_thread(self._retrieve, query, document_ids, project_id=project_id)
             if use_rag
             else []
         )
@@ -150,7 +148,9 @@ class RagAgent:
                             asyncio.run_coroutine_threadsafe(queue.put((kind, text)), loop).result()
                     else:
                         for tok in self.llm.stream_chat(messages):
-                            asyncio.run_coroutine_threadsafe(queue.put(("content", tok)), loop).result()
+                            asyncio.run_coroutine_threadsafe(
+                                queue.put(("content", tok)), loop
+                            ).result()
             except Exception as e:
                 error_holder.append(str(e))
                 asyncio.run_coroutine_threadsafe(queue.put(ERROR_SENTINEL), loop).result()

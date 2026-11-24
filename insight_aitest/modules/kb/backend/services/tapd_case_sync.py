@@ -166,7 +166,9 @@ def _build_markdown(case: dict, category_path: str) -> tuple[str, int]:
         if text:
             field_lines.append(f"- {text}")
 
-    field_line([("状态", status_cn), ("优先级", _s(case.get("priority"))), ("类型", _s(case.get("type")))])
+    field_line(
+        [("状态", status_cn), ("优先级", _s(case.get("priority"))), ("类型", _s(case.get("type")))]
+    )
     field_line(
         [
             ("归属目录", category_path),
@@ -326,8 +328,10 @@ def sync_tcase_workspace(
         _set(phase="scan")
         end = date.today()
         full = backfill_days is None
-        watermark = "" if (full or max_cases is not None) else db.get_tapd_watermark(
-            workspace_id, project_id, "case"
+        watermark = (
+            ""
+            if (full or max_cases is not None)
+            else db.get_tapd_watermark(workspace_id, project_id, "case")
         )
         cases: dict[str, dict] = {}
         truncated = False
@@ -472,9 +476,7 @@ def sync_tcase_workspace(
                 tmp_path.write_text(markdown, encoding="utf-8")
                 os.replace(tmp_path, path)
 
-                source_url = (
-                    f"https://www.tapd.cn/{workspace_id}/sparrow/tcase/view/{case_id}"
-                )
+                source_url = f"https://www.tapd.cn/{workspace_id}/sparrow/tcase/view/{case_id}"
                 folder_id = folder_map.get(category_id)
 
                 if doc is None:

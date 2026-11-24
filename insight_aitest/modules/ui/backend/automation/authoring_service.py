@@ -145,9 +145,10 @@ _NEXT_TOOL_BY_ACTION = {
 
 
 def _has_script(case) -> bool:
-    return bool(getattr(case, "script_rel_path", "")) and int(
-        getattr(case, "script_version", 0) or 0
-    ) > 0
+    return (
+        bool(getattr(case, "script_rel_path", ""))
+        and int(getattr(case, "script_version", 0) or 0) > 0
+    )
 
 
 def case_action(case, last_run: dict | None, mode: str = "auto") -> tuple[str, str]:
@@ -310,18 +311,30 @@ def _kind_for_session(case, run, mode: str) -> str:
     return GenerationKind.REGENERATE
 
 
-def _settle(db, case, gen, *, ok: bool, code: str | None = None, message: str = "", category: str | None = None) -> None:
+def _settle(
+    db,
+    case,
+    gen,
+    *,
+    ok: bool,
+    code: str | None = None,
+    message: str = "",
+    category: str | None = None,
+) -> None:
     """收尾生成记录（只对 running 行生效，幂等）。"""
     if gen is None or gen.status != GenerationStatus.RUNNING:
         return
     if ok:
         db.finish_generation(
-            int(gen.id), status=GenerationStatus.SUCCESS,
-            error_category=None, error_message=None,
+            int(gen.id),
+            status=GenerationStatus.SUCCESS,
+            error_category=None,
+            error_message=None,
         )
     else:
         db.finish_generation(
-            int(gen.id), status=GenerationStatus.FAILED,
+            int(gen.id),
+            status=GenerationStatus.FAILED,
             error_category=(category or _category_for(code)),
             error_message=(message or "")[:4000],
         )
@@ -351,7 +364,11 @@ def ensure_generation(db, case, mode: str = "auto") -> int | None:
                     db.upsert_authoring_state(int(case.id), authoring_mode="regenerate")
                 return int(gen.id)
             _settle(
-                db, case, gen, ok=False, category=None,
+                db,
+                case,
+                gen,
+                ok=False,
+                category=None,
                 message=("本地 Agent 会话超时未完成" if stale else "会话模式切换：重新开始"),
             )
         run = db.latest_script_runs([int(case.id)]).get(int(case.id))
@@ -379,7 +396,8 @@ def ensure_generation(db, case, mode: str = "auto") -> int | None:
             last_error="",
         )
         _append_generation_log(
-            db, case,
+            db,
+            case,
             {"type": "session", "kind": kind, "mode": mode, "message": "本地 Agent 开始编写"},
         )
         return int(gen_id)
@@ -435,7 +453,9 @@ def record_generation_success(db, case, message: str) -> None:
     _append_generation_log(db, case, {"type": "submit", "status": "success", "message": message})
 
 
-def settle_generation(db, case, ok: bool, *, code: str | None = None, message: str = "", category: str | None = None) -> None:
+def settle_generation(
+    db, case, ok: bool, *, code: str | None = None, message: str = "", category: str | None = None
+) -> None:
     """收尾当前绑定会话并清空绑定（幂等）。"""
     gen_id = _bound_generation_id(db, case)
     if not gen_id:
@@ -463,7 +483,11 @@ def sweep_stale_generation(db, case) -> bool:
         if gen is None or gen.status != GenerationStatus.RUNNING:
             return False
         _settle(
-            db, case, gen, ok=False, category=None,
+            db,
+            case,
+            gen,
+            ok=False,
+            category=None,
             message="本地 Agent 会话超时未完成（>6 小时无进展）",
         )
         db.upsert_authoring_state(
@@ -563,9 +587,7 @@ def env_payload(db, case) -> dict:
     elif auth.storage_state_path and Path(auth.storage_state_path).is_file():
         auth_mode = getattr(env, "token_inject", "cookie") or "cookie"
         state_token, state_exp = issue_storage_state(auth.storage_state_path)
-        storage_state_url = (
-            f"/api/ui/automation/authoring/storage-state/{state_token}"
-        )
+        storage_state_url = f"/api/ui/automation/authoring/storage-state/{state_token}"
         expires_at = state_exp.isoformat()
 
     return {
@@ -684,7 +706,10 @@ def mark_generating(db, case, mode: str = "auto") -> int | None:
             last_error="",
         )
         record_event(
-            db, case, "generating", "本地 Agent 已接入，开始生成脚本",
+            db,
+            case,
+            "generating",
+            "本地 Agent 已接入，开始生成脚本",
             {"mode": mode, "generation_id": gen_id},
         )
         note_tool(db, case, "ui.contract.get")
@@ -702,9 +727,14 @@ def validate(db, case, files) -> dict:
         record_event(db, case, "validate_failed", first["message"], {"violations": problems})
         _touch_error(db, case, first["code"], first["message"])
         _append_generation_log(
-            db, case,
-            {"type": "validate", "status": "failed", "message": first["message"],
-             "violations": problems},
+            db,
+            case,
+            {
+                "type": "validate",
+                "status": "failed",
+                "message": first["message"],
+                "violations": problems,
+            },
         )
         return fail(first["code"], first["message"], violations=problems)
 
@@ -730,9 +760,14 @@ def validate(db, case, files) -> dict:
             db.bump_generation(gen_id, tool_calls=1)
             db.update_generation(gen_id, error_category=None, error_message=None)
         _append_generation_log(
-            db, case,
-            {"type": "validate", "status": "passed", "source_hash": result["source_hash"],
-             "message": f"静态校验通过（{result['file_count']} 个文件）"},
+            db,
+            case,
+            {
+                "type": "validate",
+                "status": "passed",
+                "source_hash": result["source_hash"],
+                "message": f"静态校验通过（{result['file_count']} 个文件）",
+            },
         )
         return {
             "ok": True,
@@ -760,10 +795,15 @@ def validate(db, case, files) -> dict:
     if first_violation:
         _touch_error(db, case, first_violation.get("code", ""), first_violation.get("message", ""))
     _append_generation_log(
-        db, case,
-        {"type": "validate", "status": "failed", "source_hash": result["source_hash"],
-         "message": first_violation.get("message") or "校验失败",
-         "violations": result["violations"]},
+        db,
+        case,
+        {
+            "type": "validate",
+            "status": "failed",
+            "source_hash": result["source_hash"],
+            "message": first_violation.get("message") or "校验失败",
+            "violations": result["violations"],
+        },
     )
     return fail(
         first_violation.get("code", ""),
@@ -895,9 +935,7 @@ def dry_run(db, case, files, expected_hash: str) -> dict:
         message = result.get("error_message") or "试跑失败"
         # 沉淀错题：本地 Agent 路径同样要能让项目的「踩坑库」越用越准
         lessons.record_failure(db, case, "script", f"{code}: {message}\n{log_tail[-1200:]}")
-        db.upsert_authoring_state(
-            int(case.id), project_id=int(case.project_id), last_error=message
-        )
+        db.upsert_authoring_state(int(case.id), project_id=int(case.project_id), last_error=message)
         record_event(
             db,
             case,
@@ -907,9 +945,15 @@ def dry_run(db, case, files, expected_hash: str) -> dict:
         )
         _touch_error(db, case, code, message, fix_round=True)
         _append_generation_log(
-            db, case,
-            {"type": "dry_run", "status": "failed", "source_hash": actual_hash,
-             "duration_ms": result.get("duration_ms"), "message": message},
+            db,
+            case,
+            {
+                "type": "dry_run",
+                "status": "failed",
+                "source_hash": actual_hash,
+                "duration_ms": result.get("duration_ms"),
+                "message": message,
+            },
         )
         return fail(
             code,
@@ -932,10 +976,16 @@ def dry_run(db, case, files, expected_hash: str) -> dict:
         db.bump_generation(gen_id, tool_calls=1)
         db.update_generation(gen_id, error_category=None, error_message=None)
     _append_generation_log(
-        db, case,
-        {"type": "dry_run", "status": "passed", "source_hash": actual_hash,
-         "duration_ms": result.get("duration_ms"),
-         "screenshots": result.get("screenshots") or [], "message": "试跑通过"},
+        db,
+        case,
+        {
+            "type": "dry_run",
+            "status": "passed",
+            "source_hash": actual_hash,
+            "duration_ms": result.get("duration_ms"),
+            "screenshots": result.get("screenshots") or [],
+            "message": "试跑通过",
+        },
     )
     _copy_final_shot(run_dir / "final.png", case, gen_id)
     return {
@@ -997,7 +1047,9 @@ def _asset_target(project_id: int, rel: str) -> Path:
     return root / name
 
 
-def _write_assets(project_id: int, files: dict[str, str], force: bool) -> tuple[list[dict], dict | None]:
+def _write_assets(
+    project_id: int, files: dict[str, str], force: bool
+) -> tuple[list[dict], dict | None]:
     """写入 pages/common；先整体检查冲突，再落盘（覆盖前备份）。"""
     plan: list[tuple[str, Path, str, str | None]] = []
     for rel in sorted(files):
@@ -1067,14 +1119,18 @@ def submit(
     normalized, problems = contract.normalize_files(files)
     if problems:
         return _submit_failure(
-            db, case, gen_id,
+            db,
+            case,
+            gen_id,
             fail(problems[0]["code"], problems[0]["message"], violations=problems),
         )
 
     actual_hash = contract.source_hash(normalized)
     if expected_hash and expected_hash != actual_hash:
         return _submit_failure(
-            db, case, gen_id,
+            db,
+            case,
+            gen_id,
             fail(
                 "HASH_MISMATCH",
                 f"source_hash 与 files 不一致：提交 {expected_hash[:12]}，实际 {actual_hash[:12]}",
@@ -1085,7 +1141,9 @@ def submit(
     if not lint["ok"]:
         first = lint["violations"][0]
         return _submit_failure(
-            db, case, gen_id,
+            db,
+            case,
+            gen_id,
             fail(first["code"], first["message"], violations=lint["violations"]),
         )
 
@@ -1093,7 +1151,9 @@ def submit(
     current_rev = contract.case_rev(case)
     if expect_case_rev and expect_case_rev != current_rev:
         return _submit_failure(
-            db, case, gen_id,
+            db,
+            case,
+            gen_id,
             fail(
                 "STALE_CASE",
                 f"用例已被修改（case_rev={current_rev}），请重新调用 ui.contract.get 获取最新 case_rev 后重新生成",
@@ -1105,7 +1165,9 @@ def submit(
     current_version = int(case.script_version or 0)
     if int(expect_script_version) != current_version:
         return _submit_failure(
-            db, case, gen_id,
+            db,
+            case,
+            gen_id,
             fail(
                 "SCRIPT_CONFLICT",
                 f"平台脚本版本为 v{current_version}，与提交的 v{expect_script_version} 不一致",
@@ -1124,7 +1186,9 @@ def submit(
         or datetime.now() - state.dry_run_at > DRY_RUN_TTL
     ):
         return _submit_failure(
-            db, case, gen_id,
+            db,
+            case,
+            gen_id,
             fail(
                 "DRY_RUN_REQUIRED",
                 "当前 files 尚未通过 ui.script.dry_run（24 小时内有效），请先试跑",
@@ -1132,9 +1196,7 @@ def submit(
         )
 
     if case.status in (CaseStatus.GENERATING, CaseStatus.FIXING, CaseStatus.RUNNING):
-        return _submit_failure(
-            db, case, gen_id, fail("BUSY", "用例正在生成/执行中，请稍后再提交")
-        )
+        return _submit_failure(db, case, gen_id, fail("BUSY", "用例正在生成/执行中，请稍后再提交"))
 
     project_id = int(case.project_id)
     written, asset_error = _write_assets(project_id, normalized, force_assets)
@@ -1176,9 +1238,14 @@ def submit(
         gen = db.get_generation(gen_id)
         db.bump_generation(gen_id, tool_calls=1)
         _append_generation_log(
-            db, case,
-            {"type": "submit", "status": "success", "script_version": new_version,
-             "source_hash": actual_hash},
+            db,
+            case,
+            {
+                "type": "submit",
+                "status": "success",
+                "script_version": new_version,
+                "source_hash": actual_hash,
+            },
         )
         _settle(db, case, gen, ok=True, message=f"脚本已入库 v{new_version}")
         _copy_final_shot_fallback(case, gen_id)

@@ -44,9 +44,7 @@ class UiTask(MappedAsDataclass, Base, kw_only=True):
         Index("idx_ui_tasks_cron", "cron_enabled"),
     )
 
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True, init=False
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, init=False)
     project_id: Mapped[int] = mapped_column(Integer)
     name: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text, default="")
@@ -69,9 +67,7 @@ class UiTaskCase(MappedAsDataclass, Base, kw_only=True):
         Index("idx_ui_task_cases_task", "task_id"),
     )
 
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True, init=False
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, init=False)
     task_id: Mapped[int] = mapped_column(Integer)
     case_id: Mapped[int] = mapped_column(Integer)
     order_no: Mapped[int] = mapped_column(Integer, default=0)
@@ -87,9 +83,7 @@ class UiTaskRun(MappedAsDataclass, Base, kw_only=True):
         Index("idx_ui_task_runs_project", "project_id"),
     )
 
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True, init=False
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, init=False)
     task_id: Mapped[int] = mapped_column(Integer)
     project_id: Mapped[int] = mapped_column(Integer)
     env_id: Mapped[int] = mapped_column(Integer)

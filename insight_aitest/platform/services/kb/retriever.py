@@ -62,18 +62,24 @@ class Retriever:
         single_recall_k = max(2, total_recall // 2)
 
         # 2. 向量路 (Dense) 召回
-        dense_results = self._vector_retrieve_raw(query, single_recall_k, document_ids, project_id, exclude_document_ids)
+        dense_results = self._vector_retrieve_raw(
+            query, single_recall_k, document_ids, project_id, exclude_document_ids
+        )
         logger.info(
             f"[KB-Retrieve] 向量路召回 (Dense): 目标={single_recall_k}, 命中数={len(dense_results)}, "
             f"前3项={[(r.chunk.id, r.document.filename, round(r.score, 4)) for r in dense_results[:3]]}"
         )
 
         # 3. 倒排全文路 (Sparse FTS5) 召回
-        sparse_results = self._fts_retrieve(query, single_recall_k, document_ids, project_id, exclude_document_ids)
+        sparse_results = self._fts_retrieve(
+            query, single_recall_k, document_ids, project_id, exclude_document_ids
+        )
         sparse_source = "FTS5"
         # 若 FTS 未配置或未查到，但有关键词提取，降级尝试 SQL LIKE
         if not sparse_results:
-            sparse_results = self._keyword_retrieve(query, single_recall_k, document_ids, project_id, exclude_document_ids)
+            sparse_results = self._keyword_retrieve(
+                query, single_recall_k, document_ids, project_id, exclude_document_ids
+            )
             sparse_source = "SQL_LIKE"
         logger.info(
             f"[KB-Retrieve] 全文倒排路 ({sparse_source}): 目标={single_recall_k}, 命中数={len(sparse_results)}, "
@@ -81,7 +87,11 @@ class Retriever:
         )
 
         # 4. RRF 倒排融合：保留 Rerank 候选数（默认 20）
-        rrf_candidate_k = self.config.rerank_fetch_k if self.config.rerank_enabled else max(k, self.config.rerank_fetch_k)
+        rrf_candidate_k = (
+            self.config.rerank_fetch_k
+            if self.config.rerank_enabled
+            else max(k, self.config.rerank_fetch_k)
+        )
         fused = self._rrf_merge(dense_results, sparse_results, rrf_candidate_k)
         logger.info(
             f"[KB-Retrieve] RRF 融合完成: 目标保留={rrf_candidate_k}, 实际融合数={len(fused)}, "
@@ -109,7 +119,9 @@ class Retriever:
         # 5. 原文兜底
         if fallback:
             logger.warning("[KB-Retrieve] 双路召回均为空，触发原文截断兜底 (L3)")
-            return self._fulltext_fallback(query, k, document_ids, project_id, exclude_document_ids=exclude_document_ids)
+            return self._fulltext_fallback(
+                query, k, document_ids, project_id, exclude_document_ids=exclude_document_ids
+            )
         return []
 
     def document_content(
@@ -197,7 +209,9 @@ class Retriever:
         exclude_document_ids: list[int] | None = None,
     ) -> list["ScoredChunk"]:
         fetch_k = max(self.config.rerank_fetch_k, k) if self.config.rerank_enabled else k
-        results = self._vector_retrieve_raw(query, fetch_k, document_ids, project_id, exclude_document_ids)
+        results = self._vector_retrieve_raw(
+            query, fetch_k, document_ids, project_id, exclude_document_ids
+        )
         if self.config.rerank_enabled and len(results) > k:
             results = self._rerank(query, results, k)
         return self._apply_diversity(results, k, document_ids)
@@ -362,7 +376,11 @@ class Retriever:
         if not results:
             return []
         distinct_docs = {r.document.filename for r in results}
-        if not (document_ids and len(document_ids) == 1) and len(distinct_docs) > 1 and len(results) > k:
+        if (
+            not (document_ids and len(document_ids) == 1)
+            and len(distinct_docs) > 1
+            and len(results) > k
+        ):
             doc_counts: dict[str, int] = {}
             diversified: list["ScoredChunk"] = []
             max_per_doc = 2
@@ -417,7 +435,9 @@ class Retriever:
             if exclude_document_ids:
                 stmt = stmt.filter(Chunk.document_id.notin_(exclude_document_ids))
             if project_id is not None:
-                stmt = stmt.filter(or_(Document.project_id == project_id, Document.project_id.is_(None)))
+                stmt = stmt.filter(
+                    or_(Document.project_id == project_id, Document.project_id.is_(None))
+                )
 
             # 如果存在精确 IP 关键词，直接优先按 IP 精确过滤召回
             if ips:
@@ -502,7 +522,11 @@ class Retriever:
         )
         if not docs_content:
             # 最终兜底：从文件直接读取
-            read_ids = [d for d in (document_ids or []) if not (exclude_document_ids and d in exclude_document_ids)]
+            read_ids = [
+                d
+                for d in (document_ids or [])
+                if not (exclude_document_ids and d in exclude_document_ids)
+            ]
             docs_content = self._read_raw_files(read_ids, max_chars)
 
         if not docs_content:
@@ -589,15 +613,16 @@ class Retriever:
         import urllib.request
 
         base_url = (
-            getattr(self.config, "rerank_base_url", "")
-            or getattr(self.config, "llm_base_url", "")
+            getattr(self.config, "rerank_base_url", "") or getattr(self.config, "llm_base_url", "")
         ).rstrip("/")
         if not base_url.endswith("/rerank"):
             url = f"{base_url}/rerank"
         else:
             url = base_url
 
-        api_key = getattr(self.config, "rerank_api_key", "") or getattr(self.config, "llm_api_key", "")
+        api_key = getattr(self.config, "rerank_api_key", "") or getattr(
+            self.config, "llm_api_key", ""
+        )
         headers = {"Content-Type": "application/json"}
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"

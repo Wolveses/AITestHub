@@ -58,7 +58,17 @@ def _detect_and_build_headers(rows: list[list[str]]) -> tuple[int, list[str]]:
     # 1. 探测表头行数（前 1~3 行是否存在复合子表头）
     header_rows_count = 1
     if len(rows) > 1 and any(not c for c in rows[0]):
-        sub_words = {"平均值", "最大值", "最小值", "描述", "单位", "备注", "第一次", "第二次", "第三次"}
+        sub_words = {
+            "平均值",
+            "最大值",
+            "最小值",
+            "描述",
+            "单位",
+            "备注",
+            "第一次",
+            "第二次",
+            "第三次",
+        }
         for idx in range(1, min(4, len(rows))):
             r = rows[idx]
             if any(c in sub_words for c in r if c):

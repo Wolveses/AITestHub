@@ -119,6 +119,11 @@ include = ["insight_aitest*"]
 [tool.black]
 line-length = 100
 target-version = ['py310', 'py311', 'py312']
+# 鉴权模块本轮不做改造（含格式化）：整目录豁免，避免格式化噪声混进 auth 的评审 diff。
+# extend-exclude 是正则，匹配的是相对仓库根的完整路径，所以用 /platform/auth/ 而非 glob。
+# force-exclude 不可省：black 默认只对目录遍历生效，显式传文件路径时会绕过豁免。
+extend-exclude = "/platform/auth/"
+force-exclude = "/platform/auth/"
 
 [tool.ruff]
 line-length = 100

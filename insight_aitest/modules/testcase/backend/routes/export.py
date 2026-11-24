@@ -52,7 +52,7 @@ TAPD_DESC_ROW = [
     "“用例类型”请填写：功能测试、性能测试、安全性测试、其他、冒烟测试。",
     "“用例状态”请填写：正常、待更新、已废弃。",
     "“用例等级”请填写：高、中、低。",
-    '支持多个人员传入,使用\';\'隔开 如: "xxx;xxx"',
+    "支持多个人员传入,使用';'隔开 如: \"xxx;xxx\"",
 ]
 
 TYPE_MAP = {
@@ -225,9 +225,7 @@ def export_one(case_id: int, db: TestCaseDatabase = Depends(get_tc_db)) -> dict:
 
 
 @router.post("/export")
-def export_batch(
-    body: ExportRequest, db: TestCaseDatabase = Depends(get_tc_db)
-) -> list[dict]:
+def export_batch(body: ExportRequest, db: TestCaseDatabase = Depends(get_tc_db)) -> list[dict]:
     out = []
     for cid in body.ids:
         case = db.get_case(cid)
@@ -237,9 +235,7 @@ def export_batch(
 
 
 @router.post("/export-excel")
-def export_excel(
-    body: ExportExcelRequest, db: TestCaseDatabase = Depends(get_tc_db)
-):
+def export_excel(body: ExportExcelRequest, db: TestCaseDatabase = Depends(get_tc_db)):
     cases: list[TestCase] = []
     if body.case_ids:
         for cid in body.case_ids:
@@ -266,7 +262,7 @@ def export_excel(
         content=data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
-            "Content-Disposition": f'attachment; filename="testcases_{now_str}.xlsx"; filename*=UTF-8\'\'{quoted_name}',
+            "Content-Disposition": f"attachment; filename=\"testcases_{now_str}.xlsx\"; filename*=UTF-8''{quoted_name}",
             "Access-Control-Expose-Headers": "Content-Disposition",
         },
     )

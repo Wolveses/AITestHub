@@ -619,7 +619,13 @@ def list_document_chunks(doc_id: int, db: KBDatabase = Depends(get_kb_db)) -> di
     for it in items:
         key = it["embed_status"] or "pending"
         by_status[key] = by_status.get(key, 0) + 1
-    return {"document_id": doc_id, "filename": doc.filename, "total": len(items), "by_status": by_status, "items": items}
+    return {
+        "document_id": doc_id,
+        "filename": doc.filename,
+        "total": len(items),
+        "by_status": by_status,
+        "items": items,
+    }
 
 
 # ----- 导出 -----
@@ -804,9 +810,7 @@ def update_document_meta(
 
 
 @router.get("/tags/all")
-def list_all_tags(
-    project_id: int | None = None, db: KBDatabase = Depends(get_kb_db)
-) -> list[dict]:
+def list_all_tags(project_id: int | None = None, db: KBDatabase = Depends(get_kb_db)) -> list[dict]:
     """聚合返回所有标签及计数（供标签云）。"""
     return db.list_tags(project_id=project_id)
 
@@ -839,9 +843,7 @@ class VersionOut(BaseModel):
 
 
 @router.get("/{doc_id}/versions", response_model=list[VersionOut])
-def list_document_versions(
-    doc_id: int, db: KBDatabase = Depends(get_kb_db)
-) -> list[VersionOut]:
+def list_document_versions(doc_id: int, db: KBDatabase = Depends(get_kb_db)) -> list[VersionOut]:
     """列出文档的版本历史（按版本号降序）。"""
     doc = db.get_document(doc_id)
     if not doc:
@@ -850,9 +852,7 @@ def list_document_versions(
 
 
 @router.get("/{doc_id}/versions/{version_no}/content")
-def get_version_content(
-    doc_id: int, version_no: int, db: KBDatabase = Depends(get_kb_db)
-) -> dict:
+def get_version_content(doc_id: int, version_no: int, db: KBDatabase = Depends(get_kb_db)) -> dict:
     """读取指定历史版本的纯文本内容（用于版本对比）。"""
     doc = db.get_document(doc_id)
     if not doc:

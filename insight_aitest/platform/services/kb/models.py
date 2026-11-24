@@ -204,7 +204,7 @@ class TapdSyncState(MappedAsDataclass, Base):
 
 class Folder(MappedAsDataclass, Base):
     """知识库逻辑目录（文件夹）。
-    
+
     层级目录树：通过 parent_id 自关联；
     project_id：支持项目内独立目录或全局公共目录。
     """

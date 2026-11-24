@@ -108,7 +108,9 @@ class PrometheusService:
             "endpoints": self.endpoints,
         }
 
-    def test_connection(self, url: Optional[str] = None, token: Optional[str] = None) -> Dict[str, Any]:
+    def test_connection(
+        self, url: Optional[str] = None, token: Optional[str] = None
+    ) -> Dict[str, Any]:
         """测试指定或当前 Prometheus 主机地址的连通性与目标数量。"""
         target_url = (url or self.base_url).strip().rstrip("/")
         if not target_url.startswith(("http://", "https://")):
@@ -178,9 +180,7 @@ class PrometheusService:
             return res.get("data", {}).get("result", [])
         return []
 
-    def query_range(
-        self, query: str, start: int, end: int, step: int = 60
-    ) -> List[Dict[str, Any]]:
+    def query_range(self, query: str, start: int, end: int, step: int = 60) -> List[Dict[str, Any]]:
         """范围时序查询 /api/v1/query_range"""
         params = {
             "query": query,
@@ -264,9 +264,7 @@ class PrometheusService:
                 used_b = max(0.0, total_b - avail_b)
                 overview["mem_total_gb"] = round(total_b / (1024**3), 2)
                 overview["mem_used_gb"] = round(used_b / (1024**3), 2)
-                overview["mem_percent"] = (
-                    round((used_b / total_b) * 100, 2) if total_b > 0 else 0.0
-                )
+                overview["mem_percent"] = round((used_b / total_b) * 100, 2) if total_b > 0 else 0.0
             except Exception:
                 pass
 

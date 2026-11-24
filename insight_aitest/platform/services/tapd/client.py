@@ -109,7 +109,7 @@ class TapdClient:
                     # TAPD 按分钟限流：指数退避 + 抖动，独立预算，不占用普通失败重试次数
                     self.rate_limit_hits += 1
                     if rate_attempt < _RATE_LIMIT_RETRIES:
-                        wait = _RATE_LIMIT_BASE * (2 ** rate_attempt) + random.uniform(0, 1)
+                        wait = _RATE_LIMIT_BASE * (2**rate_attempt) + random.uniform(0, 1)
                         rate_attempt += 1
                         logger.warning(
                             "TAPD 请求被限流 path=%s 第 %d 次，%.1fs 后重试",
@@ -128,9 +128,7 @@ class TapdClient:
                     # 4xx 不重试
                     raise TapdError(f"TAPD 请求失败 path={path} HTTP {res.status_code}")
                 body = (res.text or "")[:200]
-                last_error = TapdError(
-                    f"TAPD 请求失败 path={path} HTTP {res.status_code}: {body}"
-                )
+                last_error = TapdError(f"TAPD 请求失败 path={path} HTTP {res.status_code}: {body}")
                 logger.warning(
                     "TAPD 服务端错误 path=%s attempt=%d HTTP %d",
                     path,

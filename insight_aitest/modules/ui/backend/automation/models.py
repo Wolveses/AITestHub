@@ -104,7 +104,9 @@ class UiCase(MappedAsDataclass, Base, kw_only=True):
 
     # 本用例的参数值（{name: value}）与参数结构（[{name,label,type,...}]）
     params_json: Mapped[dict] = mapped_column("params_json", JSON, default_factory=dict)
-    params_schema_json: Mapped[list] = mapped_column("params_schema_json", JSON, default_factory=list)
+    params_schema_json: Mapped[list] = mapped_column(
+        "params_schema_json", JSON, default_factory=list
+    )
     params_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime, nullable=True, default=None
     )
@@ -151,7 +153,9 @@ class UiEnv(MappedAsDataclass, Base, kw_only=True):
     auth_script: Mapped[str] = mapped_column(Text, default="")
     # token 在登录响应 JSON 中的路径，如 data.token / access_token
     token_json_path: Mapped[str] = mapped_column(Text, default="")
-    token_inject: Mapped[str] = mapped_column(Text, default="cookie")  # cookie|header|localStorage|custom
+    token_inject: Mapped[str] = mapped_column(
+        Text, default="cookie"
+    )  # cookie|header|localStorage|custom
     token_name: Mapped[str] = mapped_column(Text, default="token")
     token_prefix: Mapped[str] = mapped_column(Text, default="")
     storage_state_rel: Mapped[str] = mapped_column(Text, default="")

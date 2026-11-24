@@ -161,7 +161,9 @@ class PerfAIService:
             auto_db = get_automation_db()
             env_list = auto_db.list_envs(project_id) or auto_db.list_envs(None)
             if env_list:
-                default_env = next((e for e in env_list if getattr(e, "is_default", False)), env_list[0])
+                default_env = next(
+                    (e for e in env_list if getattr(e, "is_default", False)), env_list[0]
+                )
                 if getattr(default_env, "base_url", ""):
                     base_url = default_env.base_url
         except Exception as exc:

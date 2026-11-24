@@ -62,7 +62,11 @@ def _sheet_cell(value: Any) -> Any:
         return value
     if isinstance(value, list):
         # 富文本 run 数组：取每段 text 拼起来
-        if value and isinstance(value[0], dict) and any("text" in it for it in value if isinstance(it, dict)):
+        if (
+            value
+            and isinstance(value[0], dict)
+            and any("text" in it for it in value if isinstance(it, dict))
+        ):
             return "".join(it.get("text", "") if isinstance(it, dict) else str(it) for it in value)
         # 其他 list（可能是多值）
         return ", ".join(str(it) for it in value)
@@ -126,7 +130,9 @@ class FeishuClient:
             raise ValueError("未配置飞书 App ID 或 App Secret")
 
         url = f"{FEISHU_API_BASE}/auth/v3/tenant_access_token/internal"
-        res = httpx.post(url, json={"app_id": self.app_id, "app_secret": self.app_secret}, timeout=15)
+        res = httpx.post(
+            url, json={"app_id": self.app_id, "app_secret": self.app_secret}, timeout=15
+        )
         res.raise_for_status()
         data = res.json()
         if data.get("code") != 0:
@@ -222,9 +228,7 @@ class FeishuClient:
         for i in range(0, len(tokens_and_types), batch_size):
             chunk = tokens_and_types[i : i + batch_size]
             body = {
-                "request_docs": [
-                    {"doc_token": tok, "doc_type": t} for tok, t in chunk
-                ],
+                "request_docs": [{"doc_token": tok, "doc_type": t} for tok, t in chunk],
                 "with_url": False,
             }
             url = f"{FEISHU_API_BASE}/drive/v1/metas/batch_query"
@@ -234,7 +238,9 @@ class FeishuClient:
                 result[meta["doc_token"]] = meta
         return result
 
-    def list_space_nodes(self, space_id: str, parent_node_token: str | None = None) -> list[dict[str, Any]]:
+    def list_space_nodes(
+        self, space_id: str, parent_node_token: str | None = None
+    ) -> list[dict[str, Any]]:
         """获取知识库空间下的节点列表（支持按 parent_node_token 查询子节点）。"""
         url = f"{FEISHU_API_BASE}/wiki/v2/spaces/{space_id}/nodes"
         nodes: list[dict[str, Any]] = []
@@ -359,8 +365,12 @@ class FeishuClient:
             # 2. 读取单元格值（默认 FormattedValue 即显示给用户的格式）
             val_url = f"{FEISHU_API_BASE}/sheets/v2/spreadsheets/{spreadsheet_token}/values/{sid}"
             try:
-                v_res = httpx.get(val_url, headers=self._headers(),
-                                  params={"valueRenderOption": "FormattedValue"}, timeout=30)
+                v_res = httpx.get(
+                    val_url,
+                    headers=self._headers(),
+                    params={"valueRenderOption": "FormattedValue"},
+                    timeout=30,
+                )
                 v_data = self._raise_feishu(v_res, f"读取工作表 {sid} 的值")
             except RuntimeError as e:
                 # 单张工作表读取失败（如 90215 not found sheetId）不该让整个 spreadsheet 挂
@@ -479,4 +489,3 @@ class FeishuClient:
         buf = BytesIO()
         wb.save(buf)
         return buf.getvalue()
-

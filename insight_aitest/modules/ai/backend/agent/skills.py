@@ -464,6 +464,7 @@ def _write_ui_case_from_image(params: dict, ctx: SkillContext) -> dict:
     if ctx.task_id is not None:
         case.task_id = ctx.task_id
     import time
+
     batch_id = (
         f"batch-{ctx.task_id}-{int(time.time())}"
         if ctx.task_id is not None
@@ -555,7 +556,6 @@ def _generate_data_driven_api_case(params: dict, ctx: SkillContext) -> dict:
         pass
 
     prompt = _DATA_DRIVEN_PROMPT.format(
-
         query=query,
         refs_section=refs_section,
     )

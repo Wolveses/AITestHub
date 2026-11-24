@@ -25,7 +25,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import JSONResponse
 
 from insight_aitest.modules.ui.backend.automation import authoring_service as svc
-from insight_aitest.modules.ui.backend.automation import contract, example_service, mcp_tokens, prompt_builder
+from insight_aitest.modules.ui.backend.automation import (
+    contract,
+    example_service,
+    mcp_tokens,
+    prompt_builder,
+)
 from insight_aitest.modules.ui.backend.automation.current_env import resolve_current_env
 from insight_aitest.modules.ui.backend.automation.deps import get_automation_db
 
@@ -44,7 +49,9 @@ def _project_id() -> int:
     pid = _current_project.get()
     if not pid:
         # ToolError 的 message 会原样到达客户端；ValueError 会被 SDK 脱敏成通用文案
-        raise ToolError("PERMISSION_DENIED：未认证，请在 MCP 请求头携带 Authorization: Bearer <token>")
+        raise ToolError(
+            "PERMISSION_DENIED：未认证，请在 MCP 请求头携带 Authorization: Bearer <token>"
+        )
     return pid
 
 
@@ -56,13 +63,16 @@ def _case_or_none(case_id: int):
     db = _db()
     case = svc.resolve_case(db, case_id, _project_id())
     if case is None:
-        return db, None, svc.fail(
-            "CASE_NOT_FOUND", f"用例 {case_id} 不存在或不属于当前 Token 的项目"
+        return (
+            db,
+            None,
+            svc.fail("CASE_NOT_FOUND", f"用例 {case_id} 不存在或不属于当前 Token 的项目"),
         )
     return db, case, None
 
 
 # ---- 返回契约：声明稳定字段，extra=allow 保留动态字段（不裁剪 structuredContent）----
+
 
 class ToolPayload(BaseModel):
     model_config = ConfigDict(extra="allow")
@@ -163,29 +173,50 @@ class RunLatestPayload(ToolPayload):
     message: str = ""
 
 
-_READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-_ENV = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True)
-_DRY_RUN = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True)
-_SUBMIT = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False)
+_READ = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
+_ENV = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True
+)
+_DRY_RUN = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True
+)
+_SUBMIT = ToolAnnotations(
+    read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False
+)
 
 # ---- 入参模型：files 显式建模，避免 schema 退化成 additionalProperties: true ----
 
+
 class FileItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    path: str = Field(description="文件路径；仅允许 case.py、pages/<name>.py、common/<name>.py", min_length=1)
+    path: str = Field(
+        description="文件路径；仅允许 case.py、pages/<name>.py、common/<name>.py", min_length=1
+    )
     content: str = Field(description="文件全文；单个文件不超过 512KB", min_length=1)
 
 
 CaseId = Annotated[int, Field(description="平台用例 ID；必须是当前 Token 所属项目内的用例", ge=1)]
 Files = Annotated[
     list[FileItem],
-    Field(description="完整文件集合；最多 20 个，单个不超过 512KB，path 仅允许 case.py / pages/<name>.py / common/<name>.py", min_length=1, max_length=20),
+    Field(
+        description="完整文件集合；最多 20 个，单个不超过 512KB，path 仅允许 case.py / pages/<name>.py / common/<name>.py",
+        min_length=1,
+        max_length=20,
+    ),
 ]
-SourceHash = Annotated[str, Field(description="ui.script.validate 返回的 source_hash；30 分钟内有效，且必须与本次 files 内容一致")]
+SourceHash = Annotated[
+    str,
+    Field(
+        description="ui.script.validate 返回的 source_hash；30 分钟内有效，且必须与本次 files 内容一致"
+    ),
+]
 
 
 def _file_dicts(files: list[FileItem]) -> list[dict]:
     return [item.model_dump() for item in files]
+
 
 INSTRUCTIONS = """Insight-AITest：UI 自动化脚本「本地编写 + 平台校验入库」服务。
 - 认证与边界：请求头 Authorization: Bearer <token>，Token 绑定项目；不要写入脚本或提交仓库；只操作当前 Token 项目内的用例，不改其他用例与平台资产。
@@ -212,7 +243,9 @@ def _error(payload: dict) -> CallToolResult:
     反而把真正的 fix 提示变成校验异常。
     """
     return CallToolResult(
-        content=[TextContent(type="text", text=json.dumps(payload, ensure_ascii=False, default=str))],
+        content=[
+            TextContent(type="text", text=json.dumps(payload, ensure_ascii=False, default=str))
+        ],
         is_error=True,
     )
 
@@ -258,7 +291,9 @@ def _build_server() -> MCPServer:
         case_id: CaseId,
         include_assets_content: Annotated[
             bool,
-            Field(description="是否返回 pages/common 资产源码全文；默认 false 仅返回 path、sha256 与大小"),
+            Field(
+                description="是否返回 pages/common 资产源码全文；默认 false 仅返回 path、sha256 与大小"
+            ),
         ] = False,
         mode: Annotated[
             Literal["auto", "regenerate"],
@@ -286,9 +321,7 @@ def _build_server() -> MCPServer:
         script_info = payload.get("script") or {}
         workflow = payload.get("workflow") or {}
         steps = workflow.get("steps") or []
-        flow = " → ".join(
-            f"{s.get('tool')}{'' if s.get('required', True) else '?'}" for s in steps
-        )
+        flow = " → ".join(f"{s.get('tool')}{'' if s.get('required', True) else '?'}" for s in steps)
         summary = "\n".join(
             [
                 f"【编写契约】contract_version={payload.get('contract_version')} intent={payload.get('intent')}",
@@ -435,7 +468,9 @@ def _build_server() -> MCPServer:
     def example_get(
         case_id: CaseId,
         max_examples: Annotated[int, Field(description="返回的脚本片段条数上限", ge=1, le=10)] = 3,
-        include_assets: Annotated[bool, Field(description="是否包含 pages/common 的签名索引")] = True,
+        include_assets: Annotated[
+            bool, Field(description="是否包含 pages/common 的签名索引")
+        ] = True,
     ) -> ExamplePayload:
         db, case, err = _case_or_none(case_id)
         if err:
@@ -498,7 +533,9 @@ def _build_server() -> MCPServer:
         ),
         annotations=_DRY_RUN,
     )
-    async def script_dry_run(case_id: CaseId, files: Files, source_hash: SourceHash) -> DryRunPayload:
+    async def script_dry_run(
+        case_id: CaseId, files: Files, source_hash: SourceHash
+    ) -> DryRunPayload:
         db, case, err = _case_or_none(case_id)
         if err:
             return _error(err)
@@ -529,10 +566,18 @@ def _build_server() -> MCPServer:
         case_id: CaseId,
         files: Files,
         source_hash: SourceHash,
-        expect_case_rev: Annotated[str, Field(description="ui.contract.get 返回的 case.case_rev，原样回传用于乐观锁")],
-        expect_script_version: Annotated[int, Field(description="ui.contract.get 返回的 script.version，整数")],
-        params_schema: Annotated[list | None, Field(description="可选用例参数定义；不传表示不修改")] = None,
-        force_assets: Annotated[bool, Field(description="是否允许覆盖已存在的 pages/common 资产")] = False,
+        expect_case_rev: Annotated[
+            str, Field(description="ui.contract.get 返回的 case.case_rev，原样回传用于乐观锁")
+        ],
+        expect_script_version: Annotated[
+            int, Field(description="ui.contract.get 返回的 script.version，整数")
+        ],
+        params_schema: Annotated[
+            list | None, Field(description="可选用例参数定义；不传表示不修改")
+        ] = None,
+        force_assets: Annotated[
+            bool, Field(description="是否允许覆盖已存在的 pages/common 资产")
+        ] = False,
     ) -> SubmitPayload:
         db, case, err = _case_or_none(case_id)
         if err:
@@ -568,7 +613,9 @@ def _build_server() -> MCPServer:
     )
     def run_latest(
         case_id: CaseId,
-        run_id: Annotated[int | None, Field(description="指定历史执行 ID；不传取最近一次", ge=1)] = None,
+        run_id: Annotated[
+            int | None, Field(description="指定历史执行 ID；不传取最近一次", ge=1)
+        ] = None,
         history: Annotated[int, Field(description="返回的历史执行条数", ge=1, le=20)] = 5,
     ) -> RunLatestPayload:
         db, case, err = _case_or_none(case_id)
@@ -647,7 +694,10 @@ def _build_server() -> MCPServer:
         if svc.resolve_case(db, int(case_id), _project_id()) is None:
             raise ToolError(f"CASE_NOT_FOUND：用例 {case_id} 不存在或不属于当前 Token 的项目")
         return [
-            {"role": "user", "content": prompt_builder.render_fix_prompt([int(case_id)], token, _mcp_url())}
+            {
+                "role": "user",
+                "content": prompt_builder.render_fix_prompt([int(case_id)], token, _mcp_url()),
+            }
         ]
 
     @server.prompt(
@@ -656,7 +706,9 @@ def _build_server() -> MCPServer:
         description="已实现用例按最新平台规范整体重写并重新入库；case_id 为用例 ID，token 可省略。",
     )
     def ui_regenerate_prompt(
-        case_id: Annotated[str, Field(description="用例 ID，必须是当前 Token 项目内、已有脚本的用例")],
+        case_id: Annotated[
+            str, Field(description="用例 ID，必须是当前 Token 项目内、已有脚本的用例")
+        ],
         token: Annotated[str, Field(description="平台 Bearer Token；客户端已认证时可省略")] = "",
     ) -> list[dict]:
         if not str(case_id).isdigit():
@@ -670,7 +722,9 @@ def _build_server() -> MCPServer:
         return [
             {
                 "role": "user",
-                "content": prompt_builder.render_regenerate_prompt([int(case_id)], token, _mcp_url()),
+                "content": prompt_builder.render_regenerate_prompt(
+                    [int(case_id)], token, _mcp_url()
+                ),
             }
         ]
 

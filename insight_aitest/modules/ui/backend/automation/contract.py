@@ -39,6 +39,7 @@ RULES_DIGEST = (
 def rules_digest() -> str:
     return RULES_DIGEST
 
+
 CASE_FILE = "case.py"
 ASSET_DIRS = ("pages", "common")
 MAX_FILES = 20
@@ -154,8 +155,16 @@ WORKFLOW_CREATE = {
             "required": False,
             "when": "仅需单独刷新快照；case_rev 与 script.version 以 ui.contract.get 为准",
         },
-        {"tool": "ui.script.validate", "required": True, "on_fail": "按 violations[].fix 修正后重试本步"},
-        {"tool": "ui.script.dry_run", "required": True, "on_fail": "按 log_tail 修正后回到 ui.script.validate"},
+        {
+            "tool": "ui.script.validate",
+            "required": True,
+            "on_fail": "按 violations[].fix 修正后重试本步",
+        },
+        {
+            "tool": "ui.script.dry_run",
+            "required": True,
+            "on_fail": "按 log_tail 修正后回到 ui.script.validate",
+        },
         {"tool": "ui.script.submit", "required": True},
     ],
     "resume": {
@@ -197,8 +206,16 @@ WORKFLOW_FIX = {
             ),
         },
         {"tool": "ui.example.get", "required": False, "when": "需要同类失败的历史解法"},
-        {"tool": "ui.script.validate", "required": True, "on_fail": "按 violations[].fix 修正后重试本步"},
-        {"tool": "ui.script.dry_run", "required": True, "on_fail": "按 log_tail 修正后回到 ui.script.validate"},
+        {
+            "tool": "ui.script.validate",
+            "required": True,
+            "on_fail": "按 violations[].fix 修正后重试本步",
+        },
+        {
+            "tool": "ui.script.dry_run",
+            "required": True,
+            "on_fail": "按 log_tail 修正后回到 ui.script.validate",
+        },
         {"tool": "ui.script.submit", "required": True},
     ],
     "resume": {
@@ -233,7 +250,13 @@ WORKFLOW_REGENERATE = {
         {
             "tool": "ui.case.get",
             "required": True,
-            "gives": ["case.steps", "case.expected", "case.params", "case.params_schema", "script.content"],
+            "gives": [
+                "case.steps",
+                "case.expected",
+                "case.params",
+                "case.params_schema",
+                "script.content",
+            ],
             "note": "传 include_script_content=true 读取当前脚本全文；与用例步骤/预期/参数结合，先还原原业务逻辑",
         },
         {
@@ -246,17 +269,25 @@ WORKFLOW_REGENERATE = {
             "required": False,
             "when": "需要浏览器探索或登录态",
         },
-        {"tool": "ui.script.validate", "required": True, "on_fail": "按 violations[].fix 修正后重试本步"},
-        {"tool": "ui.script.dry_run", "required": True, "on_fail": "按 log_tail 修正后回到 ui.script.validate"},
+        {
+            "tool": "ui.script.validate",
+            "required": True,
+            "on_fail": "按 violations[].fix 修正后重试本步",
+        },
+        {
+            "tool": "ui.script.dry_run",
+            "required": True,
+            "on_fail": "按 log_tail 修正后回到 ui.script.validate",
+        },
         {"tool": "ui.script.submit", "required": True},
     ],
     "resume": {
         "on_stale": (
-            "从 ui.contract.get(mode=\"regenerate\") 重新开始 workflow（重新读取最新脚本后经 "
+            '从 ui.contract.get(mode="regenerate") 重新开始 workflow（重新读取最新脚本后经 '
             "ui.script.validate → ui.script.dry_run → ui.script.submit）"
         ),
         "on_conflict": (
-            "ui.contract.get(mode=\"regenerate\") → ui.script.validate → ui.script.dry_run → ui.script.submit"
+            'ui.contract.get(mode="regenerate") → ui.script.validate → ui.script.dry_run → ui.script.submit'
         ),
     },
     "constraints": [
@@ -277,7 +308,10 @@ WORKFLOWS = {
     "regenerate": WORKFLOW_REGENERATE,
 }
 
-_IMPORT_FROM_ASSET = re.compile(r"^(?:from\s+(pages|common)\.([A-Za-z0-9_]+)\s+import|import\s+(pages|common)\.([A-Za-z0-9_]+))", re.M)
+_IMPORT_FROM_ASSET = re.compile(
+    r"^(?:from\s+(pages|common)\.([A-Za-z0-9_]+)\s+import|import\s+(pages|common)\.([A-Za-z0-9_]+))",
+    re.M,
+)
 
 
 def violation(code: str, message: str, file: str = CASE_FILE, line: int | None = None) -> dict:
@@ -333,7 +367,9 @@ def normalize_files(files) -> tuple[dict[str, str], list[dict]]:
         raw = str(item.get("path") or "").strip().replace("\\", "/")
         content = item.get("content")
         if not isinstance(content, str):
-            problems.append(violation("BAD_PATH", f"{raw or '(空路径)'} 的 content 必须是字符串", raw))
+            problems.append(
+                violation("BAD_PATH", f"{raw or '(空路径)'} 的 content 必须是字符串", raw)
+            )
             continue
         if raw.startswith("/") or ".." in raw.split("/"):
             problems.append(violation("BAD_PATH", f"非法路径：{raw}", raw))
@@ -381,7 +417,14 @@ def _lint_case(case_source: str) -> list[dict]:
             continue
         if "{" in url or "$" in url:
             continue
-        out.append(violation("HARDCODE_HOST", f"硬编码主机地址：{url}", CASE_FILE, case_source[: m.start()].count("\n") + 1))
+        out.append(
+            violation(
+                "HARDCODE_HOST",
+                f"硬编码主机地址：{url}",
+                CASE_FILE,
+                case_source[: m.start()].count("\n") + 1,
+            )
+        )
     if re.search(r"Bearer\s+[A-Za-z0-9._\-]{16,}", case_source) or re.search(
         r"token\s*=\s*['\"][A-Za-z0-9._\-]{24,}['\"]", case_source, re.I
     ):
@@ -460,12 +503,18 @@ def _lint_ast(source: str, name: str) -> list[dict]:
             for alias in node.names:
                 root = alias.name.split(".")[0]
                 if root not in ALLOWED_IMPORTS and not alias.name.startswith(ALLOWED_ENV_PREFIX):
-                    out.append(violation("IMPORT_NOT_ALLOWED", f"禁止导入 {alias.name}", name, node.lineno))
+                    out.append(
+                        violation("IMPORT_NOT_ALLOWED", f"禁止导入 {alias.name}", name, node.lineno)
+                    )
         elif isinstance(node, ast.ImportFrom):
             module = node.module or ""
             root = module.split(".")[0]
             if root not in ALLOWED_IMPORTS and not module.startswith(ALLOWED_ENV_PREFIX):
-                out.append(violation("IMPORT_NOT_ALLOWED", f"禁止导入 {module or '相对模块'}", name, node.lineno))
+                out.append(
+                    violation(
+                        "IMPORT_NOT_ALLOWED", f"禁止导入 {module or '相对模块'}", name, node.lineno
+                    )
+                )
         elif isinstance(node, ast.Call):
             func = node.func
             if isinstance(func, ast.Name) and func.id in BANNED_CALLS:
@@ -487,9 +536,7 @@ def _missing_assets(files: dict[str, str], project_id: int, case_source: str) ->
             continue
         root = paths.project_scripts_dir(project_id) / package
         if not (root / f"{stem}.py").exists():
-            out.append(
-                violation("IMPORT_ERROR", f"引用了不存在的资产 {rel}", CASE_FILE)
-            )
+            out.append(violation("IMPORT_ERROR", f"引用了不存在的资产 {rel}", CASE_FILE))
     return out
 
 
@@ -554,7 +601,11 @@ def collect_only(files: dict[str, str], project_id: int, timeout: int = 90) -> d
         if proc.returncode == 0:
             return None
         output = (proc.stdout or "") + "\n" + (proc.stderr or "")
-        code = "FIXTURE_MISS" if "fixture" in output.lower() and "not found" in output.lower() else "IMPORT_ERROR"
+        code = (
+            "FIXTURE_MISS"
+            if "fixture" in output.lower() and "not found" in output.lower()
+            else "IMPORT_ERROR"
+        )
         tail = output.strip()[-3000:]
         return violation(code, f"pytest 收集用例失败：{tail}")
     except subprocess.TimeoutExpired:
@@ -632,7 +683,16 @@ def contract_rules(*, include_error_codes: bool = True, include_hard_rules: bool
             "must_use": "def test_xxx(page):",
             "base_url": "from insight_aitest.modules.ui.backend.automation.env import base_url, data_path, artifact_path",
             "sync_only": True,
-            "forbidden": ["async/await", "ai_assert", "midscene", "sync_playwright()", "launch(", "os.environ", "wait_for_timeout", "sleep"],
+            "forbidden": [
+                "async/await",
+                "ai_assert",
+                "midscene",
+                "sync_playwright()",
+                "launch(",
+                "os.environ",
+                "wait_for_timeout",
+                "sleep",
+            ],
         },
         "imports": {
             "allowed_roots": sorted(ALLOWED_IMPORTS) + [ALLOWED_ENV_PREFIX],
@@ -640,9 +700,18 @@ def contract_rules(*, include_error_codes: bool = True, include_hard_rules: bool
         },
         "logs": {
             "min_per_test": MIN_LOGS_PER_TEST,
-            "prefixes": ["[步骤]", "[操作]", "[输入]", "[选择]", "[勾选]", "[断言]", "[数据]", "[结果]"],
+            "prefixes": [
+                "[步骤]",
+                "[操作]",
+                "[输入]",
+                "[选择]",
+                "[勾选]",
+                "[断言]",
+                "[数据]",
+                "[结果]",
+            ],
             "required": "每个 def test_xxx 至少 3 条 print，且包含 [步骤] 与 [断言]/[校验]",
-            "sample": "print(f\"[步骤] 打开用户列表 {base_url()}\")",
+            "sample": 'print(f"[步骤] 打开用户列表 {base_url()}")',
         },
     }
     if include_error_codes:
@@ -850,9 +919,11 @@ def asset_index(project_id: int) -> list[dict]:
                         {
                             "name": child.name,
                             "sig": _signature(child),
-                            "doc": (ast.get_docstring(child) or "").splitlines()[0][:120]
-                            if ast.get_docstring(child)
-                            else "",
+                            "doc": (
+                                (ast.get_docstring(child) or "").splitlines()[0][:120]
+                                if ast.get_docstring(child)
+                                else ""
+                            ),
                         }
                         for child in node.body
                         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -872,6 +943,10 @@ def asset_index(project_id: int) -> list[dict]:
                     )
             if classes or functions:
                 out.append(
-                    {"path": f"{package}/{file.name}", "classes": classes, "functions": functions[:10]}
+                    {
+                        "path": f"{package}/{file.name}",
+                        "classes": classes,
+                        "functions": functions[:10],
+                    }
                 )
     return out

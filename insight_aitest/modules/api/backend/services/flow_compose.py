@@ -160,8 +160,7 @@ def _entity_noun(asset) -> str:
     template = getattr(asset, "path_template", "") or getattr(asset, "path", "") or ""
     raw = template.split("?")[0]
     segments = [
-        seg for seg in raw.split("/")
-        if seg and "{" not in seg and not _ID_SEGMENT_RE.match(seg)
+        seg for seg in raw.split("/") if seg and "{" not in seg and not _ID_SEGMENT_RE.match(seg)
     ]
     if not segments:
         return ""
@@ -244,10 +243,7 @@ def _replace_path(path: str, mapping: dict[str, str]) -> str:
     new_path = "/".join(segments)
     if query:
         pairs = parse_qsl(query, keep_blank_values=True)
-        pairs = [
-            (key, mapping.get(value, value))
-            for key, value in pairs
-        ]
+        pairs = [(key, mapping.get(value, value)) for key, value in pairs]
         new_path = f"{new_path}?{urlencode(pairs, safe='{}')}"
     return new_path
 
@@ -331,8 +327,7 @@ def _path_statics(path: str) -> list[str]:
     """去掉查询串与路径中的标识段，得到稳定的资源路径。"""
     raw = (path or "").split("?")[0]
     return [
-        seg for seg in raw.split("/")
-        if seg and "{" not in seg and not _ID_SEGMENT_RE.match(seg)
+        seg for seg in raw.split("/") if seg and "{" not in seg and not _ID_SEGMENT_RE.match(seg)
     ]
 
 
@@ -370,10 +365,7 @@ def _semantic_links(assets: list) -> dict[int, dict]:
             continue
         raw = (consumer.path or "").split("?")[0]
         segments = raw.split("/")
-        positions = [
-            i for i, seg in enumerate(segments)
-            if seg and _ID_SEGMENT_RE.match(seg)
-        ]
+        positions = [i for i, seg in enumerate(segments) if seg and _ID_SEGMENT_RE.match(seg)]
         if not positions:
             continue
         others = set()
@@ -700,7 +692,8 @@ def _inject_path_segment(path: str, field: str, placeholder: str) -> tuple[str, 
         target = next((i for i, seg in enumerate(segments) if seg == field), -1)
     if target < 0:
         ids = [
-            i for i, seg in enumerate(segments)
+            i
+            for i, seg in enumerate(segments)
             if seg and not seg.startswith("{{") and _ID_SEGMENT_RE.match(seg)
         ]
         if not ids:
@@ -897,9 +890,7 @@ def compose_case(assets: list, title: str, llm=None) -> dict:
         note = "已按接口参数依赖自动校正顺序"
         ai_reason = f"{ai_reason}；{note}" if ai_reason else note
 
-    ai_extract = {
-        step["index"]: dict(step["extract"]) for step in (plan["steps"] if plan else [])
-    }
+    ai_extract = {step["index"]: dict(step["extract"]) for step in (plan["steps"] if plan else [])}
     projected: list[dict] = []
     for idx in order:
         asset = assets[idx]

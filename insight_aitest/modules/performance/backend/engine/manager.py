@@ -30,7 +30,10 @@ class TaskExecutorManager:
     def stop_run(self, run_id: int) -> bool:
         engine = self._active_engines.get(run_id)
         if engine:
-            self._emit_log(run_id, f"[{datetime.now().strftime('%H:%M:%S')}] 🛑 收到用户手动停止指令，正在停止执行...")
+            self._emit_log(
+                run_id,
+                f"[{datetime.now().strftime('%H:%M:%S')}] 🛑 收到用户手动停止指令，正在停止执行...",
+            )
             engine.stop()
             return True
         return False
@@ -93,9 +96,14 @@ class TaskExecutorManager:
         self._emit_log(run_id, f"============================================================")
         self._emit_log(run_id, f"[{now_str}] 🚀 启动性能测试场景执行 #{run_id}")
         self._emit_log(run_id, f"[{now_str}] 场景名称: {script.name} (ID: {script_id})")
-        self._emit_log(run_id, f"[{now_str}] 执行模式: 按照脚本内容原生配置执行 (引擎: {engine_type})")
+        self._emit_log(
+            run_id, f"[{now_str}] 执行模式: 按照脚本内容原生配置执行 (引擎: {engine_type})"
+        )
         if env_base_url:
-            self._emit_log(run_id, f"[{now_str}] 目标环境地址: {env_base_url} (同步覆盖 HTTP Request Defaults 与 HTTP Request)")
+            self._emit_log(
+                run_id,
+                f"[{now_str}] 目标环境地址: {env_base_url} (同步覆盖 HTTP Request Defaults 与 HTTP Request)",
+            )
         self._emit_log(run_id, f"============================================================")
 
         jmx_to_run = script.jmx_content
@@ -171,9 +179,15 @@ class TaskExecutorManager:
             )
             self._emit_log(run_id, f"============================================================")
             if final_status == "stopped":
-                self._emit_log(run_id, f"[{datetime.now().strftime('%H:%M:%S')}] ⏹ 性能测试已由用户手动停止，已落库阶段性指标。")
+                self._emit_log(
+                    run_id,
+                    f"[{datetime.now().strftime('%H:%M:%S')}] ⏹ 性能测试已由用户手动停止，已落库阶段性指标。",
+                )
             else:
-                self._emit_log(run_id, f"[{datetime.now().strftime('%H:%M:%S')}] ✅ 性能测试执行成功完成！执行记录与 JTL 报表已落库。")
+                self._emit_log(
+                    run_id,
+                    f"[{datetime.now().strftime('%H:%M:%S')}] ✅ 性能测试执行成功完成！执行记录与 JTL 报表已落库。",
+                )
             self._emit_log(run_id, f"============================================================")
             subs = self._subscribers.get(run_id, [])
             for q in subs:
@@ -196,7 +210,9 @@ class TaskExecutorManager:
             subs = self._subscribers.get(run_id, [])
             for q in subs:
                 try:
-                    q.put_nowait({"type": "done", "status": "failed", "run_id": run_id, "error": err_text})
+                    q.put_nowait(
+                        {"type": "done", "status": "failed", "run_id": run_id, "error": err_text}
+                    )
                 except Exception:
                     pass
         finally:
@@ -242,11 +258,16 @@ class TaskExecutorManager:
         self._emit_log(run_id, f"============================================================")
         self._emit_log(run_id, f"[{now_str}] 🚀 启动性能测试任务执行 #{run_id}")
         self._emit_log(run_id, f"[{now_str}] 任务名称: {task.name} (ID: {task_id})")
-        self._emit_log(run_id, f"[{now_str}] 执行引擎: {engine_type} | 运行模式: {effective_exec_mode}")
+        self._emit_log(
+            run_id, f"[{now_str}] 执行引擎: {engine_type} | 运行模式: {effective_exec_mode}"
+        )
         if effective_exec_mode == "distributed" and effective_slave_hosts:
             self._emit_log(run_id, f"[{now_str}] 分布式从机列表: {effective_slave_hosts}")
         if env_base_url:
-            self._emit_log(run_id, f"[{now_str}] 目标环境地址: {env_base_url} (同步覆盖 HTTP Request Defaults 与 HTTP Request)")
+            self._emit_log(
+                run_id,
+                f"[{now_str}] 目标环境地址: {env_base_url} (同步覆盖 HTTP Request Defaults 与 HTTP Request)",
+            )
         if task_custom_props:
             prop_str = " ".join([f"-J{k}={v}" for k, v in task_custom_props.items()])
             self._emit_log(run_id, f"[{now_str}] 动态属性参数: {prop_str}")
@@ -331,9 +352,15 @@ class TaskExecutorManager:
             perf_db.update_task_status(task_id, final_status, run_id)
             self._emit_log(run_id, f"============================================================")
             if final_status == "stopped":
-                self._emit_log(run_id, f"[{datetime.now().strftime('%H:%M:%S')}] ⏹ 性能测试已由用户手动停止，已落库阶段性指标。")
+                self._emit_log(
+                    run_id,
+                    f"[{datetime.now().strftime('%H:%M:%S')}] ⏹ 性能测试已由用户手动停止，已落库阶段性指标。",
+                )
             else:
-                self._emit_log(run_id, f"[{datetime.now().strftime('%H:%M:%S')}] ✅ 性能测试执行成功完成！执行记录与 JTL 报表已落库。")
+                self._emit_log(
+                    run_id,
+                    f"[{datetime.now().strftime('%H:%M:%S')}] ✅ 性能测试执行成功完成！执行记录与 JTL 报表已落库。",
+                )
             self._emit_log(run_id, f"============================================================")
             subs = self._subscribers.get(run_id, [])
             for q in subs:
@@ -357,7 +384,9 @@ class TaskExecutorManager:
             subs = self._subscribers.get(run_id, [])
             for q in subs:
                 try:
-                    q.put_nowait({"type": "done", "status": "failed", "run_id": run_id, "error": err_text})
+                    q.put_nowait(
+                        {"type": "done", "status": "failed", "run_id": run_id, "error": err_text}
+                    )
                 except Exception:
                     pass
         finally:

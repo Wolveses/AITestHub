@@ -52,6 +52,7 @@ def execute_suite(
         context.update(getattr(environment, "variables", None) or {})
         try:
             from insight_aitest.modules.ui.backend.automation.env_service import prepare_auth
+
             auth = prepare_auth(environment)
             if auth.ok and auth.token:
                 raw_prefix = (getattr(environment, "token_prefix", "") or "").strip()
@@ -80,7 +81,9 @@ def execute_suite(
         setup_status: str | None = None
         if suite.get("setup"):
             base = setup_base_url or _first_case_base_url(suite["case_ids"], cases_provider)
-            setup_status, setup_extracts = _run_steps(client, _inject_auth(suite["setup"]), context, base)
+            setup_status, setup_extracts = _run_steps(
+                client, _inject_auth(suite["setup"]), context, base
+            )
             if setup_status != "passed":
                 return {
                     "status": SuiteRunStatus.FAILED,
