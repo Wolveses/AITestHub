@@ -1,0 +1,15 @@
+services:
+  insight-aitest:
+    image: registry.unicloud.com:9990/insight-aitest:latest
+    container_name: insight-aitest
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+      - INSIGHT_LOG_DIR=/app/logs
+      - FRONTEND_DIST_DIR=/app/frontend_dist
+      - ALLOWED_ORIGINS=http://localhost:8089,http://127.0.0.1:8089,http://192.2.3.213:8089
+    volumes:
+      - /opt/insight-aitest/data:/root/.insight_eye
+      - /opt/insight-aitest/logs:/app/logs
+    ports:
+      - "8089:8001"

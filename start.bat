@@ -1,98 +1,99 @@
 @echo off
 REM ============================================================
-REM  Insight-AITest Ò»¼üÆô¶¯½Å±¾£¨Windows£©
-REM  Ë«»÷ÔËÐÐ¼´¿É¡£Ê×´ÎÔËÐÐ×Ô¶¯°²×° Python ÒÀÀµ£¬Ö®ºó¿ìËÙÆô¶¯¡£
+REM  Insight-AITest ä¸€é”®å¯åŠ¨è„šæœ¬ï¼ˆWindowsï¼‰
+REM  åŒå‡»è¿è¡Œå³å¯ã€‚é¦–æ¬¡è¿è¡Œè‡ªåŠ¨å®‰è£… Python ä¾èµ–ï¼Œä¹‹åŽå¿«é€Ÿå¯åŠ¨ã€‚
 REM ============================================================
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-title Insight-AITest Æô¶¯Æ÷
+title Insight-AITest å¯åŠ¨å™¨
 
 echo.
 echo ============================================================
-echo   Insight-AITest Ò»¼üÆô¶¯
+echo   Insight-AITest ä¸€é”®å¯åŠ¨
 echo ============================================================
 echo.
 
-REM ---------- 1. ¼ì²â Python ----------
+REM ---------- 1. æ£€æµ‹ Python ----------
 set "PY_CMD="
 py --version >nul 2>&1 && set "PY_CMD=py"
 if not defined PY_CMD (
     python --version >nul 2>&1 && set "PY_CMD=python"
 )
 if not defined PY_CMD (
-    echo [´íÎó] Î´¼ì²âµ½ Python¡£
+    echo [é”™è¯¯] æœªæ£€æµ‹åˆ° Pythonã€‚
     echo.
-    echo Çë°²×° Python 3.10+ ²¢½«Æä¼ÓÈëÏµÍ³ PATH£º
+    echo è¯·å®‰è£… Python 3.10+ å¹¶å°†å…¶åŠ å…¥ç³»ç»Ÿ PATHï¼š
     echo   https://www.python.org/downloads/
     echo.
-    echo °²×°Íê³ÉºóÖØÐÂË«»÷±¾½Å±¾¡£
+    echo å®‰è£…å®ŒæˆåŽé‡æ–°åŒå‡»æœ¬è„šæœ¬ã€‚
     echo.
     pause
     exit /b 1
 )
 for /f "delims=" %%v in ('%PY_CMD% --version') do set "PY_VER=%%v"
-echo [1/4] Python ¼ì²âÍ¨¹ý£º!PY_VER! £¨ÃüÁî£º%PY_CMD%£©
+echo [1/4] Python æ£€æµ‹é€šè¿‡ï¼š!PY_VER! ï¼ˆå‘½ä»¤ï¼š%PY_CMD%ï¼‰
 
-REM ---------- 2. ¼ì²â Node.js ----------
+REM ---------- 2. æ£€æµ‹ Node.js ----------
 set "NODE_OK=0"
 where npm >nul 2>&1 && set "NODE_OK=1"
 where node >nul 2>&1 || set "NODE_OK=0"
 if "!NODE_OK!"=="1" (
     for /f "delims=" %%v in ('node --version') do set "NODE_VER=%%v"
-    echo [2/4] Node.js ¼ì²âÍ¨¹ý£º!NODE_VER!
+    echo [2/4] Node.js æ£€æµ‹é€šè¿‡ï¼š!NODE_VER!
 ) else (
-    echo [2/4] [¾¯¸æ] Î´¼ì²âµ½ Node.js / npm¡£
-    echo        Ç°¶Ë½çÃæÐèÒª Node.js 16+£¨ÍÆ¼ö 20 »ò 22£©¡£
-    echo        ÏÂÔØ£ºhttps://nodejs.org/
-    echo        °²×°ºóÖØÐÂÔËÐÐ±¾½Å±¾¡£
+    echo [2/4] [è­¦å‘Š] æœªæ£€æµ‹åˆ° Node.js / npmã€‚
+    echo        å‰ç«¯ç•Œé¢éœ€è¦ Node.js 16+ï¼ˆæŽ¨è 20 æˆ– 22ï¼‰ã€‚
+    echo        ä¸‹è½½ï¼šhttps://nodejs.org/
+    echo        å®‰è£…åŽé‡æ–°è¿è¡Œæœ¬è„šæœ¬ã€‚
     echo.
-    choice /c YN /m "Node.js Î´°²×°£¬ÈÔÒª¼ÌÐøÂð£¨Ç°¶Ë½«ÎÞ·¨Æô¶¯£©[Y/N]"
+    choice /c YN /m "Node.js æœªå®‰è£…ï¼Œä»è¦ç»§ç»­å—ï¼ˆå‰ç«¯å°†æ— æ³•å¯åŠ¨ï¼‰[Y/N]"
     if errorlevel 2 (
-        echo ÒÑÈ¡Ïû¡£
+        echo å·²å–æ¶ˆã€‚
         pause
         exit /b 1
     )
 )
 
-REM ---------- 3. Ê×´ÎÔËÐÐ°²×° Python ÒÀÀµ ----------
+REM ---------- 3. é¦–æ¬¡è¿è¡Œå®‰è£… Python ä¾èµ– ----------
 if exist ".insight_initialized" (
-    echo [3/4] ÒÑÍê³É³õÊ¼»¯£¬Ìø¹ýÒÀÀµ°²×°£¨¿ìËÙÆô¶¯£©¡£
+    echo [3/4] å·²å®Œæˆåˆå§‹åŒ–ï¼Œè·³è¿‡ä¾èµ–å®‰è£…ï¼ˆå¿«é€Ÿå¯åŠ¨ï¼‰ã€‚
 ) else (
-    echo [3/4] Ê×´ÎÔËÐÐ£¬¿ªÊ¼°²×° Python ÒÀÀµ£¨½öÐèÒ»´Î£©...
+    echo [3/4] é¦–æ¬¡è¿è¡Œï¼Œå¼€å§‹å®‰è£… Python ä¾èµ–ï¼ˆä»…éœ€ä¸€æ¬¡ï¼‰...
     echo.
-    call %PY_CMD% -m pip install -r requirements.txt
+    call %PY_CMD% -m pip install -r backend\requirements.txt
     if errorlevel 1 (
-        echo [´íÎó] ÒÀÀµ°²×°Ê§°Ü¡£Çë¼ì²éÍøÂç»òÊÖ¶¯Ö´ÐÐ£º
-        echo   pip install -r requirements.txt
+        echo [é”™è¯¯] ä¾èµ–å®‰è£…å¤±è´¥ã€‚è¯·æ£€æŸ¥ç½‘ç»œæˆ–æ‰‹åŠ¨æ‰§è¡Œï¼š
+        echo   pip install -r backend\requirements.txt
         pause
         exit /b 1
     )
     echo.
-    echo        Python ÒÀÀµ°²×°Íê³É¡£
-    echo        ÌáÊ¾£ºÈçÐèÊ¹ÓÃ¡¸UI ×Ô¶¯»¯¡¹Ä£¿é£¬Çë¶îÍâÖ´ÐÐ£º
+    echo        Python ä¾èµ–å®‰è£…å®Œæˆã€‚
+    echo        æç¤ºï¼šå¦‚éœ€ä½¿ç”¨ã€ŒUI è‡ªåŠ¨åŒ–ã€æ¨¡å—ï¼Œè¯·é¢å¤–æ‰§è¡Œï¼š
     echo          %PY_CMD% -m playwright install chromium
     echo.
-    REM ±ê¼Ç³õÊ¼»¯Íê³É£¨¼ÇÂ¼ Python ÃüÁî£¬±ãÓÚºóÐøÒ»ÖÂ£©
+    REM æ ‡è®°åˆå§‹åŒ–å®Œæˆï¼ˆè®°å½• Python å‘½ä»¤ï¼Œä¾¿äºŽåŽç»­ä¸€è‡´ï¼‰
     >".insight_initialized" echo installed=%PY_CMD%
 )
 
-REM ---------- 4. Æô¶¯Æ½Ì¨ ----------
-echo [4/4] Æô¶¯ Insight-AITest ...
+REM ---------- 4. å¯åŠ¨å¹³å° ----------
+echo [4/4] å¯åŠ¨ Insight-AITest ...
 echo.
-echo        Ç°¶Ë½çÃæ£º    http://localhost:80
-echo        ºó¶Ë API£º    http://localhost:8001
-echo        API ÎÄµµ£º    http://localhost:8001/docs
-echo        ä¯ÀÀÆ÷½«×Ô¶¯´ò¿ª¡£
-echo        °´ Ctrl+C ¿ÉÍ£Ö¹·þÎñ¡£
+echo        å‰ç«¯ç•Œé¢ï¼š    http://localhost:80
+echo        åŽç«¯ APIï¼š    http://localhost:8001
+echo        API æ–‡æ¡£ï¼š    http://localhost:8001/docs
+echo        æµè§ˆå™¨å°†è‡ªåŠ¨æ‰“å¼€ã€‚
+echo        æŒ‰ Ctrl+C å¯åœæ­¢æœåŠ¡ã€‚
 echo ============================================================
 echo.
 
+set "PYTHONPATH=%~dp0backend\src;%PYTHONPATH%"
 %PY_CMD% -m insight_aitest
 
 if errorlevel 1 (
     echo.
-    echo [Æô¶¯Ê§°Ü] Çë²é¿´ÉÏ·½´íÎóÐÅÏ¢¡£
+    echo [å¯åŠ¨å¤±è´¥] è¯·æŸ¥çœ‹ä¸Šæ–¹é”™è¯¯ä¿¡æ¯ã€‚
     pause
 )
 

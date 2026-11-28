@@ -13,7 +13,7 @@ eggs/
 lib/
 lib64/
 # 例外：前端 shadcn 的 lib/（cn helper 等）不被 Python 的 lib/ 忽略
-!insight_aitest/shell-frontend/src/lib/
+!frontend/src/lib/
 parts/
 sdist/
 var/
@@ -40,6 +40,7 @@ ENV/
 # ==================== Logs ====================
 logs/
 *.log
+*.log.*
 app.log
 api.log
 frontend.log
@@ -93,6 +94,10 @@ playwright-results.xml
 .agents/
 .serena/
 .skills/
+.qoder/
+.cursor/
+.windsurf/
+.gemini/
 CLAUDE.md
 EPISODIC-MEMORY-GUIDE.md
 
@@ -103,6 +108,8 @@ EPISODIC-MEMORY-GUIDE.md
 .worktrees/
 
 # ==================== Temporary Files ====================
+.tmp/
+.tmp_probe/
 *.tmp
 *.temp
 nul
@@ -140,7 +147,7 @@ scripts/*
 !scripts/verify_ui_automation.py
 !scripts/contract_api.json
 # 例外：前端 scripts/（token 迁移、hex lint 等版本化工具）
-!insight_aitest/shell-frontend/scripts/
+!frontend/scripts/
 *.sh
 *.bat
 # 例外：跟踪一键启动脚本（开源用户双击即用）
@@ -169,5 +176,9 @@ coverage.xml
 *.cover
 .hypothesis/
 .pytest_cache/
+.ruff_cache/
 .agents/hooks.json
 .cursor/hooks.json
+
+# Docker 打包产物（数 GB 数据导出，不入版本库）
+deploy/docker/output/
