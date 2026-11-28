@@ -4,6 +4,7 @@ import { AppShell } from './shell/AppShell';
 import { Dashboard } from './shell/Dashboard';
 import { DashboardOverview } from './shell/DashboardOverview';
 import { ProjectsPage } from './shell/ProjectsPage';
+import { SettingsPage } from './shell/SettingsPage';
 import { PlatformError } from './shell/PlatformError';
 import { MissingModule } from './shell/MissingModule';
 import { moduleMap, childrenMap } from './module-map';
@@ -42,6 +43,7 @@ export function PlatformRouter({ modules }: { modules: ModuleManifest[] }): Reac
         { index: true, element: <Dashboard modules={modules} /> },
         { path: 'overview', element: <DashboardOverview /> },
         { path: 'projects', element: <ProjectsPage /> },
+        { path: 'settings', element: <SettingsPage /> },
         ...moduleRoutes,
       ],
     },

@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, FileText, Globe, Bug, ListChecks, FileCode2, Gauge } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { moduleIcons, platformIcons } from './icons';
+import { useAuthStore } from '../shared/store/authStore';
 import type { ModuleManifest } from './types';
 import type { ComponentType } from 'react';
 
@@ -19,6 +20,7 @@ const CATEGORY_ORDER = ['agent', 'assets', 'testing', 'ai', 'infra'];
 export function SideNav({ modules, collapsed, isMobile, onNavigate }: SideNavProps) {
   const { t, i18n } = useTranslation();
   const location = useLocation();
+  const user = useAuthStore((s) => s.user);
   const [kbExpanded, setKbExpanded] = useState(true);
 
   // 分组标题。agent 组无标题（直接放顶部），其余组显示标题。
@@ -62,7 +64,8 @@ export function SideNav({ modules, collapsed, isMobile, onNavigate }: SideNavPro
         minWidth: collapsed && !isMobile ? 0 : 200,
         background: 'var(--bg-base)',
         borderRight: '1px solid var(--bg-card)',
-        overflow: 'hidden',
+        overflowX: 'hidden',
+        overflowY: hidden ? 'hidden' : 'auto',
         transition: 'width 0.2s',
         padding: hidden ? 0 : '12px 0',
         flexShrink: 0,
@@ -235,9 +238,12 @@ export function SideNav({ modules, collapsed, isMobile, onNavigate }: SideNavPro
             );
           })}
 
-          {/* 项目管理（平台级页面） */}
+          {/* 项目管理 & 系统设置（平台级页面） */}
           <div style={{ marginTop: 16 }}>
             <NavItem to="/projects" icon={platformIcons.FolderKanban} label={t('nav.projectManagement')} isMobile={isMobile} onNavigate={onNavigate} />
+            {user?.role === 'admin' && (
+              <NavItem to="/settings" icon={platformIcons.Settings} label={t('nav.systemSettings')} isMobile={isMobile} onNavigate={onNavigate} />
+            )}
           </div>
         </>
       )}

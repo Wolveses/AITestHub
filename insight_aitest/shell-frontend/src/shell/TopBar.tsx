@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Menu, X, Users, LogOut, Sun, Moon } from 'lucide-react';
-import { platformIcons } from './icons';
-import { SettingsPanel } from '../modules/ai/components/SettingsPanel';
+import { Menu, Users, LogOut, Sun, Moon } from 'lucide-react';
 import { useIsMobile } from '../shared/hooks/useIsMobile';
 import LanguageSwitcher from '../shared/components/LanguageSwitcher';
 import { useAuthStore } from '../shared/store/authStore';
@@ -37,7 +35,6 @@ interface TopBarProps {
 export function TopBar({ onToggleSidebar }: TopBarProps) {
   const { t } = useTranslation();
   const location = useLocation();
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [userManageOpen, setUserManageOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
@@ -112,27 +109,6 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
 
-          {/* 平台设置（仅管理员可见） */}
-          {user?.role === 'admin' && (
-            <button
-              onClick={() => setSettingsOpen(true)}
-              title={t('topbar.modelAndPlatformSettings')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: settingsOpen ? "var(--accent)" : "var(--text-secondary)",
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                padding: 4,
-                ...(isMobile ? { minWidth: 44, minHeight: 44, justifyContent: 'center', borderRadius: 4 } : {}),
-              }}
-              aria-label={t('topbar.settings')}
-            >
-              <platformIcons.Settings size={18} />
-            </button>
-          )}
-
           {/* 用户管理入口（仅管理员可见） */}
           {user?.role === 'admin' && (
             <button
@@ -200,66 +176,6 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
         open={userManageOpen}
         onClose={() => setUserManageOpen(false)}
       />
-
-      {settingsOpen && (
-        <div
-          onClick={() => setSettingsOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'center',
-            paddingTop: 40,
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: 'min(640px, 92vw)',
-              maxHeight: '85vh',
-              background: "var(--bg-base)",
-              border: '1px solid var(--bg-elevated)',
-              borderRadius: 10,
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 20px',
-                borderBottom: '1px solid var(--bg-card)',
-                flexShrink: 0,
-              }}
-            >
-              <strong style={{ color: "var(--text-primary)", fontSize: 14 }}>{t('topbar.platformSettings')}</strong>
-              <button
-                onClick={() => setSettingsOpen(false)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: "var(--text-secondary)",
-                  cursor: 'pointer',
-                  fontSize: 18,
-                }}
-                aria-label={t('common.close')}
-              >
-                <X size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-            <div style={{ overflow: 'auto' }}>
-              <SettingsPanel />
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }
