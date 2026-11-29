@@ -220,12 +220,17 @@ class TaskExecutor:
             # timeout: skill.execute may hang (HTTP no response, Playwright stuck)
             import concurrent.futures
 
+            step_timeout = (
+                max(300, len(params.get("test_points") or []) * 45)
+                if skill_id == "write_cases_batch"
+                else 300
+            )
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
                 future = pool.submit(skill.execute, params, self.ctx)
                 try:
-                    result = future.result(timeout=300)
+                    result = future.result(timeout=step_timeout)
                 except concurrent.futures.TimeoutError:
-                    raise TimeoutError(f"skill {skill_id} execution exceeded 300s")
+                    raise TimeoutError(f"skill {skill_id} execution exceeded {step_timeout}s")
             task_db.update_task_step(task_id, step_index, result)
             logger.info(
                 "[AI Task %s] 步骤 [%d/%d] 执行成功: skill=%s",

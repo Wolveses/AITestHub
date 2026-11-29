@@ -32,7 +32,11 @@ export function TaskProgress() {
   const total = currentTask?.total_steps || 0;
   const done = stepLogs.filter((l) => l.type === 'step_done').length;
   const failed = stepLogs.filter((l) => l.type === 'step_error').length;
-  const progressPct = total > 0 ? Math.round(((done + failed) / total) * 100) : 0;
+  const progressPct = total > 0 ? Math.min(100, Math.round(((done + failed) / total) * 100)) : 0;
+  const headerText =
+    total > 0 && done + failed >= total
+      ? (failed > 0 ? t('ai.execFailed') : t('ai.taskCompleted'))
+      : t('ai.execRunning');
 
   return (
     <div style={{ ...glassPanel, padding: 16, borderRadius: RADIUS.lg }}>
@@ -40,7 +44,7 @@ export function TaskProgress() {
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
           <span style={{ fontSize: 11, color: text.accent, fontWeight: 600, letterSpacing: '0.04em' }}>
-            {t('ai.execRunning')}
+            {headerText}
           </span>
           <span style={{ fontSize: 11, color: text.muted }}>
             {done + failed}/{total}

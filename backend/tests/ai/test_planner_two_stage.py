@@ -65,19 +65,19 @@ def test_validate_plan_keeps_two_stage_skills():
 
 
 def test_propose_strategies_accepts_two_stage_from_llm():
-    """LLM 返回含 extract_test_points 的两阶段策略时，propose_strategies 保留它。
+    """propose_strategies 取消多策略选择，直接返回唯一的「全量测试用例设计」策略。
 
-    策略 E 必须是单步 extract_test_points（阶段2 write_cases_batch 由前端确认后
-    经 generate-batch 端点触发，不放进 plan —— 否则会跳过人工确认 HITL 环节）。
+    该策略 plan 只含 extract_test_points 单步（阶段2 write_cases_batch 由前端确认后
+    经 generate-batch 端点触发）。
     """
     cfg = LLMConfig(llm_api_key="fake")
     planner = Planner(_ScriptedLLM(_TWO_STAGE_STRATEGY_JSON), cfg)
     strategies = planner.propose_strategies({"summary": "登录功能测试", "scope": ["登录"]})
 
-    assert len(strategies) >= 1
+    assert len(strategies) == 1
     strat = strategies[0]
-    assert strat["id"] == "E"
-    # E 只含 extract_test_points 单步（阶段2 不在 plan 里）
+    assert strat["id"] == "full"
+    assert strat["label"] == "全量测试用例设计"
     assert len(strat["plan"]) == 1
     assert strat["plan"][0]["skill"] == "extract_test_points"
 

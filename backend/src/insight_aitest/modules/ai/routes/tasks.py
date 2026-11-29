@@ -86,6 +86,65 @@ def _run_task_plan(executor, task_id, plan, db, queue, loop) -> None:
         executor.run(task_id, plan, db, queue=queue, loop=loop)
 
 
+_DOC_INJECT_SKILLS = {
+    "extract_test_points",
+    "write_cases_batch",
+    "write_functional_case",
+    "write_api_case",
+    "write_ui_case_from_image",
+    "generate_data_driven_api_case",
+}
+
+
+def _inject_plan_context(plan: list[dict], ctx_data: dict) -> list[dict]:
+    """将 task context_json 中的文档内容和检索范围注入到各 plan 步骤。"""
+    docs_text = ctx_data.get("documents_text", "")
+    kb_mode = ctx_data.get("kb_mode", "auto")
+    manual_doc_ids = ctx_data.get("manual_doc_ids", [])
+    doc_ids = ctx_data.get("document_ids", [])
+    # RAG 检索的 rag_doc_ids：手动模式下限定用户选中的文档；自动模式下为 None（支持全局及相关背景文档召回）
+    rag_doc_ids = manual_doc_ids if (kb_mode == "manual" and manual_doc_ids) else None
+
+    for step in plan:
+        if step.get("skill") in _DOC_INJECT_SKILLS:
+            params = step.setdefault("params", {})
+            params["documents_text"] = docs_text
+            params["document_ids"] = doc_ids
+            params["rag_doc_ids"] = rag_doc_ids
+    return plan
+
+
+def _start_task_execution(
+    task_id: int,
+    plan: list[dict],
+    db: AIDatabase,
+    project_id: int | None,
+    version_id: int | None,
+    use_kb: bool,
+) -> None:
+    """注册 SSE 事件队列并在后台线程启动任务执行。"""
+    queue, loop = _register_queue(task_id)
+
+    def _run():
+        try:
+            executor = get_executor(
+                project_id,
+                version_id,
+                use_kb=use_kb,
+                task_id=task_id,
+                task_db=db,
+                queue=queue,
+                evt_loop=loop,
+            )
+            _run_task_plan(executor, task_id, plan, db, queue, loop)
+        except Exception as e:
+            db.update_task_status(task_id, TaskStatus.FAILED, error=str(e))
+        finally:
+            _unregister_queue(task_id)
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 # ===== Schemas =====
 
 
@@ -125,6 +184,14 @@ class GenerateBatchRequest(BaseModel):
     project_id: int | None = None
     version_id: int | None = None
     use_kb: bool | None = None  # 可选覆盖（默认从 task context_json 读）
+
+
+class SupplementPointsRequest(BaseModel):
+    """两阶段生成闭环阶段1补充：基于已有测试点与用户输入文本做增量分析并补充。"""
+
+    supplement_text: str = Field(..., min_length=1)
+    existing_points: list[dict] | None = None
+    use_kb: bool | None = None
 
 
 class QuickTaskRequest(BaseModel):
@@ -416,14 +483,14 @@ async def upload_files(
 
 
 @router.post("", response_model=TaskOut)
-def create_task(
+async def create_task(
     body: TaskCreateRequest,
     current_user: User | None = Depends(get_current_user_optional),
     db: AIDatabase = Depends(get_db),
     planner=Depends(get_planner),
     kb_db=Depends(get_kb_db),
 ) -> TaskOut:
-    """提交意图 + 文件内容 → understand + strategize → 返回 pending_select task。"""
+    """提交意图 + 文件内容 → understand → 默认应用全量测试用例设计并自动执行。"""
     uploaded_files = body.files or []
     uid = current_user.id if current_user else None
 
@@ -462,7 +529,7 @@ def create_task(
         db.add_message(conv_id, Role.USER, body.intent, task_id=task_id)
 
         # 阶段 A：理解
-        context = planner.understand(body.intent, uploaded_files)
+        context = await asyncio.to_thread(planner.understand, body.intent, uploaded_files)
         context["document_ids"] = body.document_ids or []
         context["project_id"] = body.project_id
         context["kb_mode"] = body.kb_mode or "auto"
@@ -476,14 +543,14 @@ def create_task(
         if not context.get("is_actionable", True):
             guidance = (
                 context.get("guidance")
-                or "您好！当前处于任务模式。请提供具体的功能需求、接口说明，或上传 PRD/接口文档，以便我为您规划测试策略并生成用例；如果您只想咨询或交流，也可以切换到「💬 对话」模式。"
+                or "您好！当前处于任务模式。请提供具体的功能需求、接口说明，或上传 PRD/接口文档，以便我为您设计并生成测试用例；如果您只想咨询或交流，也可以切换到「💬 对话」模式。"
             )
             db.update_task_context(task_id, context, status=TaskStatus.DONE)
             db.update_task_strategies(task_id, [], status=TaskStatus.DONE)
             db.add_message(conv_id, Role.ASSISTANT, guidance, task_id=task_id)
             return _task_to_out(db.get_task(task_id))
 
-        db.update_task_context(task_id, context, status=TaskStatus.STRATEGIZING)
+        db.update_task_context(task_id, context, status=TaskStatus.RUNNING)
 
         # 持久化理解结果消息
         summary_text = context.get("summary", body.intent)
@@ -493,23 +560,18 @@ def create_task(
             understand_msg += f"\n\n涉及范围：{scope_text}"
         db.add_message(conv_id, Role.ASSISTANT, understand_msg, task_id=task_id)
 
-        # 阶段 B：策略生成
+        # 取消策略选择步骤，默认直接使用唯一策略（全量测试用例设计）并启动执行
         strategies = planner.propose_strategies(context, document_ids=body.document_ids)
-        db.update_task_strategies(task_id, strategies, status=TaskStatus.PENDING_SELECT)
-
-        # 持久化策略消息
-        strategy_lines = []
-        for s in strategies:
-            label = s.get("label", "")
-            desc = s.get("description", "")
-            strategy_lines.append(f"- **{label}**：{desc}")
-        if strategy_lines:
-            db.add_message(
-                conv_id,
-                Role.ASSISTANT,
-                "【测试策略建议】\n\n" + "\n".join(strategy_lines),
-                task_id=task_id,
+        if strategies:
+            db.update_task_strategies(task_id, strategies)
+            selected = strategies[0]
+            plan = _inject_plan_context(list(selected.get("plan", [])), context)
+            db.select_task_strategy(task_id, selected["id"], plan)
+            _start_task_execution(
+                task_id, plan, db, body.project_id, body.version_id, body.use_kb
             )
+        else:
+            db.update_task_strategies(task_id, [], status=TaskStatus.DONE)
 
         return _task_to_out(db.get_task(task_id))
 
@@ -536,15 +598,14 @@ async def create_task_stream(
     planner=Depends(get_planner),
     kb_db=Depends(get_kb_db),
 ):
-    """流式创建任务：understand + strategize 的 LLM 调用走 token 级 SSE。
+    """流式创建任务：understand 完成后默认应用「全量测试用例设计」策略并自动开始执行。
 
     事件序列：
-    - phase      {phase: "understanding"|"strategizing"}
-    - thinking   {text}（reasoning token，实时推送思考过程）
+    - phase           {phase: "understanding"}
+    - thinking        {text}（reasoning token，实时推送思考过程）
     - understand_done {summary, scope}
-    - strategies_done {strategies}
-    - done       {task}（完整 TaskOut）
-    - error      {message}
+    - done            {task}（完整 TaskOut，可执行的任务状态为 running）
+    - error           {message}
 
     与 POST /tasks 同语义，但推送思考过程。前端默认调此端点，失败可降级回 POST /tasks。
     """
@@ -599,9 +660,10 @@ async def create_task_stream(
     SENTINEL = object()
     ERROR_SENTINEL = object()
     error_holder: list[str] = []
+    auto_plan_holder: list[list[dict] | None] = [None]
 
     def _produce():
-        """执行器线程：跑 understand_stream + propose_strategies_stream，结果塞 queue。"""
+        """执行器线程：跑 understand_stream，默认应用全量测试用例设计策略。"""
         try:
             # 阶段 A：理解
             context: dict = {"summary": body.intent, "scope": [body.intent]}
@@ -627,11 +689,11 @@ async def create_task_stream(
             ]
             context["documents_text"] = "\n\n".join(doc_full_texts)
 
-            # 意图分析：若用户输入仅为问候/寒暄或严重缺乏被测内容，友好引导，不进入策略生成
+            # 意图分析：若用户输入仅为问候/寒暄或严重缺乏被测内容，友好引导，不进入执行
             if not context.get("is_actionable", True):
                 guidance = (
                     context.get("guidance")
-                    or "您好！当前处于任务模式。请提供具体的功能需求、接口说明，或上传 PRD/接口文档，以便我为您规划测试策略并生成用例；如果您只想咨询或交流，也可以切换到「💬 对话」模式。"
+                    or "您好！当前处于任务模式。请提供具体的功能需求、接口说明，或上传 PRD/接口文档，以便我为您设计并生成测试用例；如果您只想咨询或交流，也可以切换到「💬 对话」模式。"
                 )
                 db.update_task_context(task_id, context, status=TaskStatus.DONE)
                 db.update_task_strategies(task_id, [], status=TaskStatus.DONE)
@@ -643,7 +705,7 @@ async def create_task_stream(
                 asyncio.run_coroutine_threadsafe(queue.put(SENTINEL), loop).result()
                 return
 
-            db.update_task_context(task_id, context, status=TaskStatus.STRATEGIZING)
+            db.update_task_context(task_id, context, status=TaskStatus.RUNNING)
 
             # 持久化理解结果消息
             summary_text = context.get("summary", body.intent)
@@ -653,39 +715,22 @@ async def create_task_stream(
                 understand_msg += f"\n\n涉及范围：{scope_text}"
             db.add_message(conv_id, Role.ASSISTANT, understand_msg, task_id=task_id)
 
-            # 阶段 B：策略生成
-            strategies: list[dict] = []
-            for kind, data in planner.propose_strategies_stream(
-                context, thinking_level, document_ids=body.document_ids
-            ):
-                if kind == "result":
-                    strategies = data  # 回填：stream 的 result 是最终策略列表
-                asyncio.run_coroutine_threadsafe(
-                    queue.put(("strategize", kind, data)), loop
-                ).result()
-                if kind == "error":
-                    return
-            db.update_task_strategies(task_id, strategies, status=TaskStatus.PENDING_SELECT)
-            logger.info(
-                "[AI Task] 任务策略生成完毕 (task_id=%s): 产出 %d 个备选策略: %s",
-                task_id,
-                len(strategies),
-                [s.get("label") or s.get("id") for s in strategies],
-            )
-
-            # 持久化策略消息
-            strategy_lines = []
-            for s in strategies:
-                label = s.get("label", "")
-                desc = s.get("description", "")
-                strategy_lines.append(f"- **{label}**：{desc}")
-            if strategy_lines:
-                db.add_message(
-                    conv_id,
-                    Role.ASSISTANT,
-                    "【测试策略建议】\n\n" + "\n".join(strategy_lines),
-                    task_id=task_id,
+            # 取消策略选择步骤，默认直接使用唯一策略（全量测试用例设计）
+            strategies = planner.propose_strategies(context, document_ids=body.document_ids)
+            if strategies:
+                db.update_task_strategies(task_id, strategies)
+                selected = strategies[0]
+                plan = _inject_plan_context(list(selected.get("plan", [])), context)
+                db.select_task_strategy(task_id, selected["id"], plan)
+                auto_plan_holder[0] = plan
+                logger.info(
+                    "[AI Task] 已默认应用全量测试用例设计策略 (task_id=%s): strategy=%s (%s)",
+                    task_id,
+                    selected.get("id"),
+                    selected.get("label"),
                 )
+            else:
+                db.update_task_strategies(task_id, [], status=TaskStatus.DONE)
         except Exception as e:
             error_holder.append(str(e))
             asyncio.run_coroutine_threadsafe(queue.put(ERROR_SENTINEL), loop).result()
@@ -698,14 +743,13 @@ async def create_task_stream(
         try:
             # 阶段 A 起始
             yield _task_sse("phase", {"phase": "understanding"})
-            in_strategize = False
             while True:
                 item = await queue.get()
                 if item is SENTINEL:
                     break
                 if item is ERROR_SENTINEL:
                     msg = error_holder[0] if error_holder else "未知错误"
-                    # 理解/策略阶段失败：直接删除任务（不残留 FAILED 行，避免切换 tab 后出现重复会话）
+                    # 理解阶段失败：直接删除任务（不残留 FAILED 行，避免切换 tab 后出现重复会话）
                     db.delete_task(task_id)
                     if conv_created_here:
                         db.delete_conversation(conv_id)
@@ -715,17 +759,11 @@ async def create_task_stream(
                 if stage == "guidance":
                     yield _task_sse("guidance", data)
                     continue
-                # 进入策略阶段时推一次 phase 事件
-                if stage == "strategize" and not in_strategize:
-                    in_strategize = True
-                    yield _task_sse("phase", {"phase": "strategizing"})
                 if kind == "thinking":
                     yield _task_sse("thinking", {"text": data})
                 elif kind == "result":
                     if stage == "understand":
                         yield _task_sse("understand_done", data)
-                    else:
-                        yield _task_sse("strategies_done", {"strategies": data})
                 elif kind == "error":
                     # 同上：失败直接删除，不留 FAILED 残留
                     db.delete_task(task_id)
@@ -733,6 +771,16 @@ async def create_task_stream(
                         db.delete_conversation(conv_id)
                     yield _task_sse("error", {"message": str(data)})
                     return
+            # 在返回 done 前启动后台执行（确保事件队列在事件循环线程就绪）
+            if auto_plan_holder[0] is not None:
+                _start_task_execution(
+                    task_id,
+                    auto_plan_holder[0],
+                    db,
+                    body.project_id,
+                    body.version_id,
+                    body.use_kb,
+                )
             yield _task_sse("done", {"task": _task_to_out(db.get_task(task_id)).model_dump()})
 
         except Exception as e:
@@ -1072,28 +1120,7 @@ async def select_strategy(
     if not selected:
         raise HTTPException(400, f"策略 {body.strategy_id} 不存在")
 
-    plan = selected.get("plan", [])
-    ctx_data = task.context_json or {}
-    docs_text = ctx_data.get("documents_text", "")
-    kb_mode = ctx_data.get("kb_mode", "auto")
-    manual_doc_ids = ctx_data.get("manual_doc_ids", [])
-    doc_ids = ctx_data.get("document_ids", [])
-    # RAG 检索的 rag_doc_ids：手动模式下限定用户选中的文档；自动模式下为 None（支持全局及相关背景文档召回）
-    rag_doc_ids = manual_doc_ids if (kb_mode == "manual" and manual_doc_ids) else None
-
-    for step in plan:
-        if step.get("skill") in {
-            "extract_test_points",
-            "write_cases_batch",
-            "write_functional_case",
-            "write_api_case",
-            "write_ui_case_from_image",
-            "generate_data_driven_api_case",
-        }:
-            params = step.setdefault("params", {})
-            params["documents_text"] = docs_text
-            params["document_ids"] = doc_ids
-            params["rag_doc_ids"] = rag_doc_ids
+    plan = _inject_plan_context(list(selected.get("plan", [])), task.context_json or {})
     db.select_task_strategy(task_id, body.strategy_id, plan)
     logger.info(
         "[AI Task] 用户选择策略执行 (task_id=%s): strategy=%s (%s), 规划执行步骤数=%d",
@@ -1114,31 +1141,9 @@ async def select_strategy(
             task_id=task_id,
         )
 
-    # 注册事件队列供 SSE 消费（executor 推送细粒度子步骤事件）
-    queue, loop = _register_queue(task_id)
-
     # use_kb：请求体优先，否则从 task 记录读
     use_kb = body.use_kb if body.use_kb is not None else bool(getattr(task, "use_kb", False))
-
-    # 后台线程执行
-    def _run():
-        try:
-            executor = get_executor(
-                body.project_id,
-                body.version_id,
-                use_kb=use_kb,
-                task_id=task_id,
-                task_db=db,
-                queue=queue,
-                evt_loop=loop,
-            )
-            _run_task_plan(executor, task_id, plan, db, queue, loop)
-        except Exception as e:
-            db.update_task_status(task_id, TaskStatus.FAILED, error=str(e))
-        finally:
-            _unregister_queue(task_id)
-
-    threading.Thread(target=_run, daemon=True).start()
+    _start_task_execution(task_id, plan, db, body.project_id, body.version_id, use_kb)
 
     return _task_to_out(db.get_task(task_id))
 
@@ -1231,6 +1236,87 @@ async def confirm_task(
     return _task_to_out(db.get_task(task_id))
 
 
+@router.post("/{task_id}/supplement-points")
+async def supplement_points(
+    task_id: int,
+    body: SupplementPointsRequest,
+    db: AIDatabase = Depends(get_db),
+) -> dict:
+    """在当前已有测试点基础上，针对用户补充文本进行增量分析并补充测试点。
+
+    保留用户当前保留的已有测试点，避免全量重新生成，降低 token 与时间成本。
+    """
+    task = db.get_task(task_id)
+    if not task:
+        raise HTTPException(404, "任务不存在")
+
+    supplement_text = body.supplement_text.strip()
+    if not supplement_text:
+        raise HTTPException(400, "补充描述不能为空")
+
+    # 确定当前已保留的测试点基线
+    if body.existing_points is not None:
+        existing_points = list(body.existing_points)
+    else:
+        steps = (task.result_json or {}).get("steps") or []
+        tp_step = next(
+            (st for st in steps if isinstance(st, dict) and st.get("skill") == "extract_test_points"),
+            None,
+        )
+        existing_points = list((tp_step or {}).get("test_points") or [])
+
+    ctx_data = task.context_json or {}
+    docs_text = ctx_data.get("documents_text", "")
+    kb_mode = ctx_data.get("kb_mode", "auto")
+    manual_doc_ids = ctx_data.get("manual_doc_ids", [])
+    uploaded_doc_ids = ctx_data.get("document_ids", [])
+    rag_doc_ids = manual_doc_ids if (kb_mode == "manual" and manual_doc_ids) else None
+    exclude_doc_ids = uploaded_doc_ids if (uploaded_doc_ids and docs_text) else None
+    use_kb = body.use_kb if body.use_kb is not None else bool(getattr(task, "use_kb", False))
+
+    from insight_aitest.modules.testcase.deps import get_analyzer
+
+    analyzer = get_analyzer()
+    new_points = await asyncio.to_thread(
+        analyzer.analyze_supplement,
+        supplement_text,
+        existing_points,
+        document_ids=rag_doc_ids,
+        project_id=task.project_id,
+        documents_text=docs_text,
+        exclude_document_ids=exclude_doc_ids,
+        use_kb=use_kb,
+    )
+
+    added = [
+        {
+            "id": p.id,
+            "summary": p.summary,
+            "suggested_type": p.suggested_type.value,
+            "suggested_design": p.suggested_design.value,
+            "rationale": p.rationale,
+        }
+        for p in new_points
+    ]
+    merged = [*existing_points, *added]
+    db.update_task_test_points(task_id, merged)
+
+    logger.info(
+        "[AI Task] 增量补充测试点 (task_id=%s): 原有=%d, 新增=%d, 合计=%d",
+        task_id,
+        len(existing_points),
+        len(added),
+        len(merged),
+    )
+
+    return {
+        "added": added,
+        "test_points": merged,
+        "added_count": len(added),
+        "total": len(merged),
+    }
+
+
 @router.post("/{task_id}/generate-batch", response_model=TaskOut)
 async def generate_batch(
     task_id: int,
@@ -1285,7 +1371,15 @@ async def generate_batch(
     def _run():
         try:
             # 直接调 executor.run（顺序模式，不走 ReAct —— 生成不走反思循环）
-            executor = get_executor(body.project_id, body.version_id, use_kb=use_kb)
+            executor = get_executor(
+                body.project_id,
+                body.version_id,
+                use_kb=use_kb,
+                task_id=task_id,
+                task_db=db,
+                queue=queue,
+                evt_loop=loop,
+            )
             executor.run(task_id, plan, db, queue=queue, loop=loop)
         except Exception as e:
             db.update_task_status(task_id, TaskStatus.FAILED, error=str(e))
@@ -1377,6 +1471,7 @@ async def create_quick_task(
                 task_id=task_id,
                 task_db=db,
                 queue=queue,
+                evt_loop=loop,
             )
             executor.run(task_id, plan, db, queue=queue, loop=loop)
         except Exception as e:
@@ -1386,6 +1481,39 @@ async def create_quick_task(
 
     threading.Thread(target=_run, daemon=True).start()
     return _task_to_out(db.get_task(task_id))
+
+
+def _snapshot_batch_progress(task_id: int, task) -> dict | None:
+    """获取批量生成任务的当前已落库进度快照（用于重连或断线恢复）。"""
+    if task is None or task.status != TaskStatus.RUNNING:
+        return None
+    plan = task.plan_json or []
+    batch_step = next(
+        (st for st in plan if isinstance(st, dict) and st.get("skill") == "write_cases_batch"),
+        None,
+    )
+    if not batch_step:
+        return None
+    test_points = (batch_step.get("params") or {}).get("test_points") or []
+    total = len(test_points)
+    if total <= 0:
+        return None
+    try:
+        from insight_aitest.modules.testcase.deps import get_tc_db
+
+        generated = len(get_tc_db().list_cases(task_id=task_id))
+    except Exception:
+        generated = 0
+    current = min(generated, total)
+    return {
+        "step": "generate_case",
+        "stage": "generating",
+        "current": current,
+        "total": total,
+        "generated": generated,
+        "failed": 0,
+        "message": f"正在批量生成用例（已完成 {current}/{total}）",
+    }
 
 
 @router.get("/{task_id}/stream")
@@ -1401,8 +1529,12 @@ def stream_task(
     task = db.get_task(task_id)
     if not task:
         raise HTTPException(404, "任务不存在")
+    initial_progress = _snapshot_batch_progress(task_id, task)
 
     async def event_gen():
+        if initial_progress is not None:
+            yield _sse("progress", initial_progress)
+
         registered = _task_queues.get(task_id)
         if registered is not None:
             # —— 队列模式：消费 executor 推送的细粒度事件 ——

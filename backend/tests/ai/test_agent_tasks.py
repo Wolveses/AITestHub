@@ -110,15 +110,17 @@ def test_planner_fallback_on_bad_llm(tmp_path, monkeypatch):
 
 
 def test_task_crud_via_api(tmp_path, monkeypatch):
-    """Task API 闭环：创建（understand+strategize）→ 查询 → 列表 → 取消。"""
+    """Task API 闭环：创建（understand + 默认全量策略自动执行）→ 查询 → 列表 → 取消。"""
     c = _setup_app(tmp_path, monkeypatch)
 
-    # 创建 task（新流程：understand → strategize → pending_select）
+    # 创建 task（取消策略选择：自动使用全量测试用例设计并开始执行）
     r = c.post("/api/modules/ai/tasks", json={"intent": "帮我写登录用例"})
     assert r.status_code == 200
     task = r.json()
-    assert task["status"] == "pending_select"
-    assert len(task["strategies"]) >= 1  # 应该有策略选项
+    assert task["status"] in ("running", "done")
+    assert task["selected_strategy"] == "full"
+    assert len(task["strategies"]) == 1
+    assert task["strategies"][0]["label"] == "全量测试用例设计"
     assert task["context"]["summary"]  # 应该有理解摘要
     task_id = task["id"]
 

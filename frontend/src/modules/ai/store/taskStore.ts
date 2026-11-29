@@ -103,6 +103,15 @@ export interface TaskRca {
 
 export type WorkMode = 'chat' | 'task';
 
+export interface BatchProgress {
+  current: number;
+  total: number;
+  generated: number;
+  failed: number;
+  currentSummary?: string;
+  stage?: 'generating' | 'validating';
+}
+
 interface TaskState {
   workMode: WorkMode;                  // 工作模式：chat（纯对话） | task（测试任务）
   chatConversationId: number | null;   // 对话模式关联的会话ID
@@ -115,6 +124,7 @@ interface TaskState {
   stepLogs: { step_index: number; type: string; skill?: string; desc?: string; result?: Record<string, unknown>; error?: string; current?: number; total?: number }[];
   phase: AgentPhase;                   // 当前 Agent 处理阶段
   phaseMessage: string;                // 阶段提示文案
+  batchProgress: BatchProgress | null; // 批量生成用例时的细粒度进度
   selectedStrategy: string | null;
   streamingThinking: string | null;    // 流式思考过程缓冲（reasoning token）
   streamingMessage: string | null;     // 流式对话回复缓冲（content token）
@@ -153,6 +163,12 @@ interface TaskState {
   streamTask: (taskId: number) => Promise<void>;  // SSE 流式监听
 
   // 两阶段生成闭环
+  supplementPoints: (taskId: number, supplementText: string, existingPoints: Record<string, unknown>[]) => Promise<{
+    added: Record<string, unknown>[];
+    test_points: Record<string, unknown>[];
+    added_count: number;
+    total: number;
+  } | null>;
   generateBatch: (taskId: number, testPoints: Record<string, unknown>[], projectId?: number | null, versionId?: number | null) => Promise<void>;
 
   // 用例审阅面板相关 actions
@@ -187,18 +203,28 @@ function _rebuildMessages(task: TaskData): AgentMessage[] {
   if (task.context?.summary) {
     msgs.push({ role: 'agent', card: 'understand', taskId: task.id, content: task.context.summary });
   }
-  if (task.strategies && task.strategies.length > 0) {
-    msgs.push({ role: 'agent', card: 'strategies', taskId: task.id });
-  }
+  const res = (task.result || {}) as Record<string, unknown>;
+  const batchId = (res.batch_id as string | undefined) ?? null;
+  const caseIds = (res.case_ids as number[] | undefined) ?? [];
+  const steps = Array.isArray(res.steps) ? res.steps as Array<Record<string, unknown>> : [];
+  const tpStep = steps.find((st) => st?.skill === 'extract_test_points');
+  const tps = tpStep?.test_points as unknown[] | undefined;
+
   const finishedStatuses = ['done', 'failed', 'cancelled'];
   if (finishedStatuses.includes(task.status)) {
-    const res = (task.result || {}) as Record<string, unknown>;
-    const batchId = (res.batch_id as string | undefined) ?? null;
-    const caseIds = (res.case_ids as number[] | undefined) ?? [];
     if (batchId || caseIds.length > 0) {
       msgs.push({ role: 'agent', card: 'case_review', taskId: task.id });
+    } else if (tps && Array.isArray(tps) && tps.length > 0) {
+      msgs.push({ role: 'agent', card: 'test_points', taskId: task.id, content: JSON.stringify(tps) });
     } else {
       msgs.push({ role: 'agent', card: 'result', taskId: task.id });
+    }
+  } else if (task.status === 'running') {
+    if (tps && Array.isArray(tps) && tps.length > 0) {
+      msgs.push({ role: 'agent', card: 'test_points', taskId: task.id, content: JSON.stringify(tps) });
+    }
+    if (task.selected_strategy !== 'batch-generate') {
+      msgs.push({ role: 'agent', card: 'progress', taskId: task.id });
     }
   }
   return msgs;
@@ -260,6 +286,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   stepLogs: [],
   phase: 'idle',
   phaseMessage: '',
+  batchProgress: null,
   selectedStrategy: null,
   streamingThinking: null,
   streamingMessage: null,
@@ -701,20 +728,27 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           }
           if (type === 'done') {
             task = (data.task as TaskData) || null;
+            const shouldAutoExec = !!(task && (task.status === 'running' || !!task.selected_strategy));
             set((s) => {
               const tid = task?.id;
-              const hasStrategies = !!(task?.strategies && task.strategies.length > 0);
-              const newMsgs: AgentMessage[] = (hasStrategies && task)
-                ? [...s.messages, { role: 'agent', card: 'strategies', taskId: task.id }]
+              const newMsgs: AgentMessage[] = (shouldAutoExec && task)
+                ? [...s.messages, { role: 'agent', card: 'progress', taskId: task.id }]
                 : s.messages;
               return {
                 currentTask: task,
-                phase: 'idle' as const, phaseMessage: '', streamingThinking: null, streamingMessage: null, abortCtrl: null,
+                selectedStrategy: task?.selected_strategy ?? null,
+                phase: shouldAutoExec ? ('executing' as const) : ('idle' as const),
+                phaseMessage: shouldAutoExec ? PHASE_MESSAGES.executing : '',
+                streamingThinking: null, streamingMessage: null, abortCtrl: null,
+                stepLogs: shouldAutoExec ? [] : s.stepLogs,
                 messages: newMsgs,
                 messagesByTask: tid ? { ...s.messagesByTask, [tid]: newMsgs } : s.messagesByTask,
               };
             });
             get().loadAllHistory();
+            if (shouldAutoExec && task) {
+              get().streamTask(task.id);
+            }
           }
 
           if (type === 'error') {
@@ -794,41 +828,52 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       return;
     }
     const task: TaskData = await r.json();
+    const shouldAutoExec = !!(task.status === 'running' || !!task.selected_strategy);
     set((s) => {
       const tid = task.id;
-      const newMsgs = [...s.messages, {
-        role: 'agent' as const, card: 'understand' as const, taskId: task.id,
-        content: task.context?.summary,
-      }];
+      const newMsgs: AgentMessage[] = [
+        ...s.messages,
+        {
+          role: 'agent' as const, card: 'understand' as const, taskId: task.id,
+          content: task.context?.summary,
+        },
+        ...(shouldAutoExec ? [{ role: 'agent' as const, card: 'progress' as const, taskId: task.id }] : []),
+      ];
       return {
         currentTask: task,
-        phase: 'idle' as const, phaseMessage: '',
+        selectedStrategy: task.selected_strategy ?? null,
+        phase: shouldAutoExec ? ('executing' as const) : ('idle' as const),
+        phaseMessage: shouldAutoExec ? PHASE_MESSAGES.executing : '',
+        stepLogs: shouldAutoExec ? [] : s.stepLogs,
         messages: newMsgs,
         messagesByTask: { ...s.messagesByTask, [tid]: newMsgs },
       };
     });
-    if (task.strategies && task.strategies.length > 0) {
-      set((s) => {
-        const tid = task.id;
-        const newMsgs = [...s.messages, { role: 'agent' as const, card: 'strategies' as const, taskId: task.id }];
-        return {
-          messages: newMsgs,
-          messagesByTask: { ...s.messagesByTask, [tid]: newMsgs },
-        };
-      });
-    }
     get().loadAllHistory();
+    if (shouldAutoExec) {
+      get().streamTask(task.id);
+    }
   },
 
-  // 加载历史 Task 到工作台：_rebuildMessages 构建结构性卡片 + DB消息补充chat历史
+  // 加载历史 Task 到工作台：_rebuildMessages 构建结构性卡片 + DB消息补充chat历史；若仍在执行中则自动重连流式进度
   selectTask: async (id: number) => {
     const { tasks, phase, messagesByTask } = get();
     if (phase !== 'idle' && phase !== 'done' && phase !== 'error') return;
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
+    const cachedTask = tasks.find((t) => t.id === id);
+    if (!cachedTask) return;
+    let task: TaskData = cachedTask;
 
-    // 从分桶缓存恢复，或重建（结构性卡片始终由 _rebuildMessages 保证）
-    let msgs: AgentMessage[] = messagesByTask[id] ?? [];
+    // 从后端拉取最新 task 状态（避免侧边栏缓存过期或刷新后丢失实时状态）
+    try {
+      const tr = await fetch(`${BASE}/${id}`);
+      if (tr.ok) {
+        task = await tr.json() as TaskData;
+      }
+    } catch { /* 静默使用缓存 */ }
+
+    const isRunning = task.status === 'running';
+    // 运行中任务或尚无缓存时重建结构性卡片，确保刷新/重连后也能看到进度与结果
+    let msgs: AgentMessage[] = (!isRunning && messagesByTask[id]) ? messagesByTask[id] : [];
     if (msgs.length === 0) {
       msgs = _rebuildMessages(task);
       // 补充 DB 中的 chat 历史（不覆盖结构性卡片）
@@ -841,20 +886,40 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     }
 
     const finishedStatuses = ['done', 'failed', 'cancelled'];
+    const nextPhase: AgentPhase = isRunning
+      ? 'executing'
+      : (finishedStatuses.includes(task.status) ? (task.status === 'done' ? 'done' : 'idle') : 'idle');
+    const nextPhaseMsg = isRunning
+      ? (task.selected_strategy === 'batch-generate' ? '批量生成用例中…' : PHASE_MESSAGES.executing)
+      : '';
+
+    const batchPoints =
+      isRunning && task.selected_strategy === 'batch-generate'
+        ? ((task.plan?.[0]?.params?.test_points as unknown[] | undefined) ?? [])
+        : [];
+    const initialBatchProgress: BatchProgress | null =
+      batchPoints.length > 0
+        ? { current: 0, total: batchPoints.length, generated: 0, failed: 0, stage: 'generating' }
+        : null;
+
     set({
       currentTask: task,
       chatConversationId: null,
       messages: msgs,
       messagesByTask: { ...messagesByTask, [id]: msgs },
       stepLogs: [],
-      phase: finishedStatuses.includes(task.status) ? (task.status === 'done' ? 'done' : 'idle') : 'idle',
-      phaseMessage: '',
+      phase: nextPhase,
+      phaseMessage: nextPhaseMsg,
+      batchProgress: initialBatchProgress,
       selectedStrategy: task.selected_strategy,
       streamingThinking: null,
       streamingMessage: null,
-      
       abortCtrl: null,
     });
+
+    if (isRunning) {
+      get().streamTask(id);
+    }
   },
 
   selectStrategy: async (strategyId: string) => {
@@ -959,9 +1024,27 @@ export const useTaskStore = create<TaskState>((set, get) => ({
               ),
             }));
           }
-          // 进度事件（批量生成时实时更新进度文案）
+          // 进度事件（批量生成时实时更新进度文案与百分比进度条）
           if (type === 'progress') {
-            set({ phaseMessage: data.message || '处理中…' });
+            const total = typeof data.total === 'number' ? data.total : undefined;
+            const current = typeof data.current === 'number' ? data.current : undefined;
+            const generated = typeof data.generated === 'number' ? data.generated : undefined;
+            const failed = typeof data.failed === 'number' ? data.failed : 0;
+            const stage = data.stage === 'validating' ? 'validating' : 'generating';
+            const currentSummary = typeof data.current_summary === 'string' ? data.current_summary : undefined;
+            set((s) => ({
+              phaseMessage: data.message || '处理中…',
+              batchProgress: total && total > 0
+                ? {
+                    current: current ?? s.batchProgress?.current ?? 0,
+                    total,
+                    generated: generated ?? s.batchProgress?.generated ?? 0,
+                    failed,
+                    currentSummary: currentSummary ?? s.batchProgress?.currentSummary,
+                    stage,
+                  }
+                : s.batchProgress,
+            }));
           }
           // ReAct Agent 事件：action / observation / reflection / decision / aborted
           if (type === 'action') {
@@ -1052,13 +1135,20 @@ export const useTaskStore = create<TaskState>((set, get) => ({
               }
             }
             set((s) => {
-              const newMsgs = [...s.messages, { role: 'agent' as const, card, taskId, ...(content ? { content } : {}) }];
+              const hasSameCard = s.messages.some(
+                (m) => m.taskId === taskId && m.card === card && (card !== 'test_points' || m.content === content)
+              );
+              const newMsgs = hasSameCard
+                ? s.messages
+                : [...s.messages, { role: 'agent' as const, card, taskId, ...(content ? { content } : {}) }];
               return {
                 currentTask: finalTask, phase: 'done' as const, phaseMessage: PHASE_MESSAGES.done,
+                batchProgress: null,
                 messages: newMsgs,
                 messagesByTask: { ...s.messagesByTask, [taskId]: newMsgs },
               };
             });
+            get().loadAllHistory();
             return;
           }
           if (type === 'error') {
@@ -1068,14 +1158,16 @@ export const useTaskStore = create<TaskState>((set, get) => ({
               const newMsgs = [...s.messages, { role: 'agent' as const, card: 'result' as const, taskId }];
               return {
                 currentTask: finalTask, phase: 'error' as const, phaseMessage: finalTask.error || '执行失败',
+                batchProgress: null,
                 messages: newMsgs,
                 messagesByTask: { ...s.messagesByTask, [taskId]: newMsgs },
               };
             });
+            get().loadAllHistory();
             return;
           }
           if (type === 'cancelled') {
-            set({ phase: 'idle', phaseMessage: '已取消' });
+            set({ phase: 'idle', phaseMessage: '已取消', batchProgress: null });
             return;
           }
         }
@@ -1085,9 +1177,66 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     }
   },
 
+  // 两阶段生成闭环 · 阶段1增量补充：在已有测试点基础上增量分析并补充
+  supplementPoints: async (taskId, supplementText, existingPoints) => {
+    try {
+      const res = await fetch(`${BASE}/${taskId}/supplement-points`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          supplement_text: supplementText,
+          existing_points: existingPoints,
+        }),
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        const parsed = parseLLMError(errText || `HTTP ${res.status}`, res.status);
+        toast.error(parsed.message);
+        return null;
+      }
+      const data: {
+        added: Record<string, unknown>[];
+        test_points: Record<string, unknown>[];
+        added_count: number;
+        total: number;
+      } = await res.json();
+
+      const serialized = JSON.stringify(data.test_points);
+      set((s) => {
+        const updateMsgs = (list: AgentMessage[]) =>
+          list.map((m) =>
+            m.card === 'test_points' && m.taskId === taskId
+              ? { ...m, content: serialized }
+              : m
+          );
+        const updatedMsgs = updateMsgs(s.messages);
+        const taskMsgs = s.messagesByTask[taskId] ? updateMsgs(s.messagesByTask[taskId]) : updatedMsgs;
+        return {
+          messages: updatedMsgs,
+          messagesByTask: { ...s.messagesByTask, [taskId]: taskMsgs },
+        };
+      });
+      return data;
+    } catch (e) {
+      const parsed = parseLLMError((e as Error)?.message);
+      toast.error(parsed.message);
+      return null;
+    }
+  },
+
   // 两阶段生成闭环 · 阶段2：用户确认测试点范围后触发批量生成
   generateBatch: async (taskId, testPoints, projectId, versionId) => {
-    set({ phase: 'executing', phaseMessage: '批量生成用例中…' });
+    set({
+      phase: 'executing',
+      phaseMessage: `开始批量生成用例（0/${testPoints.length}）`,
+      batchProgress: {
+        current: 0,
+        total: testPoints.length,
+        generated: 0,
+        failed: 0,
+        stage: 'generating',
+      },
+    });
     const pid = projectId ?? null;
     const vid = versionId ?? null;
     const res = await fetch(`${BASE}/${taskId}/generate-batch`, {
@@ -1101,7 +1250,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     });
     if (!res.ok) {
       const msg = `批量生成请求失败（${res.status}）`;
-      set({ phase: 'error', phaseMessage: msg });
+      set({ phase: 'error', phaseMessage: msg, batchProgress: null });
       toast.error(msg);
       return;
     }
@@ -1153,6 +1302,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           stepLogs: [],
           phase: 'idle',
           phaseMessage: '',
+          batchProgress: null,
           selectedStrategy: null,
           streamingThinking: null,
           streamingMessage: null,
@@ -1168,7 +1318,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     get().abortCtrl?.abort();
     set({
       messages: [], currentTask: null, pendingFiles: [], pendingFileNames: [],
-      stepLogs: [], phase: 'idle', phaseMessage: '', selectedStrategy: null,
+      stepLogs: [], phase: 'idle', phaseMessage: '', batchProgress: null, selectedStrategy: null,
       streamingThinking: null, streamingMessage: null, abortCtrl: null,
       chatConversationId: null,
     });

@@ -6,7 +6,6 @@ import { useTaskStore, type AgentMessage } from '../store/taskStore';
 import { useAgentProfileStore } from '../store/agentProfileStore';
 import { AgentInput } from './AgentInput';
 import { UnderstandCard } from './UnderstandCard';
-import { StrategyCard } from './StrategyCard';
 import { TaskProgress } from './TaskProgress';
 import { TaskResult } from './TaskResult';
 import { AgentProgress } from './AgentProgress';
@@ -28,7 +27,7 @@ import type { Document } from '../../kb/store/knowledgeStore';
 
 export function AgentWorkbench() {
   const {
-    messages, phase, phaseMessage, streamingThinking, streamingMessage,
+    messages, currentTask, phase, phaseMessage, batchProgress, streamingThinking, streamingMessage,
     resetConversation, stopStreaming, thinkingLevel, setThinkingLevel,
     kbMode, setKbMode, selectedDocIds, setSelectedDocIds,
     workMode, setWorkMode,
@@ -122,6 +121,12 @@ export function AgentWorkbench() {
   const busy = phase === 'uploading' || phase === 'understanding' || phase === 'strategizing' || phase === 'executing';
   const showStreamingBubble = typeof streamingMessage === 'string' && streamingMessage.length > 0;
   const showThinkingChain = busy && thinkingLevel !== 'off' && typeof streamingThinking === 'string' && streamingThinking.trim().length > 0;
+  // messages 末尾已有当前任务的 TaskProgress 卡片时，避免再叠加渲染 AgentProgress 造成双卡片重复
+  const hasTrailingProgressCard =
+    phase === 'executing' &&
+    !!currentTask &&
+    messages[messages.length - 1]?.card === 'progress' &&
+    messages[messages.length - 1]?.taskId === currentTask.id;
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
@@ -144,19 +149,22 @@ export function AgentWorkbench() {
               onPreviewDoc={handlePreviewDoc}
             />
           )}
-          {/* 等待首个 token 的微提示 */}
-          {busy && !showStreamingBubble && !showThinkingChain && (
+          {/* 等待首个 token 的微提示（仅对话模式展示，任务模式已有进度卡片避免重复） */}
+          {busy && workMode === 'chat' && !showStreamingBubble && !showThinkingChain && (
             <div style={{ marginBottom: 16, color: text.muted, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', animation: 'agent-pulse 1.2s ease-in-out infinite' }} />
-              {workMode === 'chat'
-                ? (thinkingLevel !== 'off' ? '正在思考…' : '正在组织回答…')
-                : (phaseMessage || t('ai.thinkingDefault'))}
+              {thinkingLevel !== 'off' ? '正在思考…' : '正在组织回答…'}
             </div>
           )}
-          {/* 任务进度（仅任务模式展示三阶段计时步骤卡片） */}
-          {busy && workMode === 'task' && (
+          {/* 任务进度（仅任务模式且当前无末尾 TaskProgress 卡片时展示，避免双卡片重复） */}
+          {busy && workMode === 'task' && !hasTrailingProgressCard && (
             <>
-              <AgentProgress phase={phase} message={phaseMessage} thinking={thinkingLevel !== 'off' ? streamingThinking : null} />
+              <AgentProgress
+                phase={phase}
+                message={phaseMessage}
+                thinking={thinkingLevel !== 'off' ? streamingThinking : null}
+                batchProgress={batchProgress}
+              />
               {(phase === 'understanding' || phase === 'strategizing') && (
                 <div style={{ textAlign: 'center', marginBottom: 12 }}>
                   <button
@@ -317,12 +325,11 @@ function MessageBubble({
 
   const thinkingLevel = useTaskStore((s) => s.thinkingLevel);
 
-  // card 类消息（understand/strategies/progress/result）走卡片渲染；chat 走普通气泡
+  // card 类消息（understand/progress/result/test_points/case_review）走卡片渲染；chat 走普通气泡
   if (!isUser && msg.card && msg.card !== 'chat') {
     return (
       <div style={{ marginBottom: 16, animation: 'agent-msg-enter 0.4s cubic-bezier(0.16,1,0.3,1)' }}>
         {msg.card === 'understand' && msg.content && <UnderstandCard summary={msg.content} />}
-        {msg.card === 'strategies' && <StrategyCard />}
         {msg.card === 'progress' && <TaskProgress />}
         {msg.card === 'result' && <TaskResult />}
         {msg.card === 'test_points' && msg.taskId && <TestPointCard taskId={msg.taskId} />}

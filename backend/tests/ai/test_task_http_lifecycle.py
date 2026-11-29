@@ -187,11 +187,7 @@ async def _read_sse_events(response) -> list[tuple[str, dict]]:
 
 
 async def test_t1_stream_writes_context_and_strategies_to_db(tmp_path, monkeypatch):
-    """stream 创建 task 后，DB 里的 context / strategies 必须非空。
-
-    回归测试：create_task_stream 的 _produce 曾只转发 SSE 不回填 DB，
-    导致 task 卡在 pending_select 但 strategies 为空。
-    """
+    """stream 创建 task 后，自动应用唯一默认策略「全量测试用例设计」并启动执行。"""
     app, _ = _build_async_app(tmp_path, monkeypatch)
 
     transport = ASGITransport(app=app)
@@ -207,25 +203,27 @@ async def test_t1_stream_writes_context_and_strategies_to_db(tmp_path, monkeypat
     assert done_events, "stream 必须以 done 事件结束"
     task_id = done_events[0]["task"]["id"]
 
-    # 关键断言：DB 里的 context / strategies 被正确回填
+    # 关键断言：DB 里的 context / 默认策略 / selected_strategy 被正确回填且跳过 pending_select
     async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         r = await c.get(f"{BASE}/{task_id}")
         task = r.json()
 
-    assert task["status"] == "pending_select"
+    assert task["status"] in ("running", "done")
+    assert task["selected_strategy"] == "full"
     # context.summary 应是 LLM 返回的（非原始 intent）
     assert "登录功能" in task["context"]["summary"]
     assert len(task["context"]["scope"]) >= 1
-    # strategies 非空（回填修复的核心）
-    assert len(task["strategies"]) >= 1
-    assert task["strategies"][0]["id"] in ("A", "B")
+    # 仅保留唯一的「全量测试用例设计」策略
+    assert len(task["strategies"]) == 1
+    assert task["strategies"][0]["id"] == "full"
+    assert task["strategies"][0]["label"] == "全量测试用例设计"
 
 
 # ===== T2: stream 事件序列完整 =====
 
 
 async def test_t2_stream_event_sequence_complete(tmp_path, monkeypatch):
-    """stream 必须产出完整事件序列：phase×2 + understand_done + strategies_done + done。"""
+    """stream 必须产出事件序列：phase + understand_done + done（取消策略选择事件）。"""
     app, _ = _build_async_app(tmp_path, monkeypatch)
 
     async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -236,7 +234,7 @@ async def test_t2_stream_event_sequence_complete(tmp_path, monkeypatch):
     evt_types = [t for t, _ in events]
     assert "phase" in evt_types
     assert "understand_done" in evt_types
-    assert "strategies_done" in evt_types
+    assert "strategies_done" not in evt_types
     assert "done" in evt_types
     # done 是最后一个
     assert evt_types[-1] == "done"
@@ -275,35 +273,25 @@ async def test_t3_stream_llm_error_emits_error_and_deletes_task(tmp_path, monkey
     assert len(tasks) == 0
 
 
-# ===== T4: select → 后台执行 → task 终态 =====
+# ===== T4: stream 创建后自动执行 → task 终态 =====
 
 
-async def test_t4_select_executes_and_reaches_terminal_state(tmp_path, monkeypatch):
-    """select 策略 → 后台执行 → task 到达 done/failed 终态。
-
-    select 端点之前从未 HTTP 测过（TestClient 事件循环问题）。
-    """
+async def test_t4_auto_executes_and_reaches_terminal_state(tmp_path, monkeypatch):
+    """取消策略选择后，stream 创建 task 自动使用全量测试用例设计执行并到达终态。"""
     _inject_mock_generator(monkeypatch)
     app, _ = _build_async_app(tmp_path, monkeypatch)
 
     async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        # 1) 先 stream 创建 task + 拿策略
+        # 1) stream 创建 task（自动开始执行，无需再调用 /select）
         async with client.stream("POST", f"{BASE}/stream",
                                   json={"intent": "测试登录"}) as resp:
             events = await _read_sse_events(resp)
         task_id = [d for t, d in events if t == "done"][0]["task"]["id"]
-        task = (await client.get(f"{BASE}/{task_id}")).json()
-        strategy_id = task["strategies"][0]["id"]
 
-        # 2) select 策略
-        r = await client.post(f"{BASE}/{task_id}/select",
-                              json={"strategy_id": strategy_id})
-        assert r.status_code == 200
-
-        # 3) 轮询等待后台执行完成
+        # 2) 轮询等待后台执行完成
         final = await _poll_until_terminal(client, task_id, timeout=8)
         assert final["status"] in ("done", "failed"), \
-            f"select 后应到终态，实际 {final['status']}"
+            f"自动执行后应到终态，实际 {final['status']}"
         # result 有 steps
         assert "steps" in (final["result"] or {})
 
@@ -332,10 +320,11 @@ async def test_t5_generate_batch_full_pipeline_writes_batch_id(tmp_path, monkeyp
     _inject_mock_generator(monkeypatch)
     app, _ = _build_async_app(tmp_path, monkeypatch)
 
-    # 先创建一个 task（同步 create，不走 stream）
+    # 先创建一个 task（同步 create，等待阶段1完成后再触发阶段2 generate-batch）
     async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r = await client.post(BASE, json={"intent": "批量生成用例"})
         task_id = r.json()["id"]
+        await _poll_until_terminal(client, task_id, timeout=5)
 
         test_points = [
             {"id": "tp1", "description": "正确登录", "type_hint": "functional", "design_hint": "positive"},
@@ -382,20 +371,15 @@ async def test_t7_select_nonexistent_strategy_returns_400(tmp_path, monkeypatch)
 
 
 async def test_t8_stream_task_consumes_queue_events(tmp_path, monkeypatch):
-    """GET /tasks/{id}/stream 在 select 后能消费 executor 推送的细粒度事件。"""
+    """GET /tasks/{id}/stream 在 stream 创建后能直接消费 executor 推送的事件。"""
     _inject_mock_generator(monkeypatch)
     app, _ = _build_async_app(tmp_path, monkeypatch)
 
     async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        # 创建 + select
+        # 创建即自动启动执行（无需调用 /select）
         async with client.stream("POST", f"{BASE}/stream", json={"intent": "测试"}) as resp:
             events = await _read_sse_events(resp)
         task_id = [d for t, d in events if t == "done"][0]["task"]["id"]
-        task = (await client.get(f"{BASE}/{task_id}")).json()
-        strategy_id = task["strategies"][0]["id"]
-
-        # select 后立刻开 stream 消费（并发：select 触发后台线程，stream 读队列）
-        await client.post(f"{BASE}/{task_id}/select", json={"strategy_id": strategy_id})
 
         async with client.stream("GET", f"{BASE}/{task_id}/stream") as resp:
             sse_events = await _read_sse_events(resp)
@@ -404,3 +388,32 @@ async def test_t8_stream_task_consumes_queue_events(tmp_path, monkeypatch):
     # 应该至少有 done 或 error 终态事件（队列模式或 DB 轮询模式都行）
     assert any(t in ("done", "error", "cancelled") for t in evt_types), \
         f"stream_task 应推终态事件，实际事件类型：{evt_types}"
+
+
+# ===== T9: generate-batch 实时推送 progress 进度事件 =====
+
+
+async def test_t9_generate_batch_emits_progress_events(tmp_path, monkeypatch):
+    """generate-batch 启动后 GET /tasks/{id}/stream 应收到 progress 进度事件。"""
+    _inject_mock_generator(monkeypatch)
+    app, _ = _build_async_app(tmp_path, monkeypatch)
+
+    async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        r = await client.post(BASE, json={"intent": "批量生成用例"})
+        task_id = r.json()["id"]
+        await _poll_until_terminal(client, task_id, timeout=5)
+
+        test_points = [
+            {"id": "tp1", "summary": "正确登录", "suggested_type": "functional", "suggested_design": "positive"},
+            {"id": "tp2", "summary": "空密码", "suggested_type": "functional", "suggested_design": "negative"},
+        ]
+        r = await client.post(f"{BASE}/{task_id}/generate-batch", json={"test_points": test_points})
+        assert r.status_code == 200
+
+        async with client.stream("GET", f"{BASE}/{task_id}/stream") as resp:
+            sse_events = await _read_sse_events(resp)
+
+    progress_evts = [d for t, d in sse_events if t == "progress"]
+    assert progress_evts, f"应收到 progress 进度事件，实际事件：{[t for t, _ in sse_events]}"
+    assert any(d.get("total") == 2 for d in progress_evts)
+    assert any(t == "done" for t, _ in sse_events)

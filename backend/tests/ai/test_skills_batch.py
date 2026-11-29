@@ -148,3 +148,137 @@ def test_write_cases_batch_skips_failed(tmp_path):
     }, ctx)
     assert result["generated"] == 2
     assert result["failed"] == 1
+
+
+def test_write_cases_batch_normalizes_ui_and_api_to_functional(tmp_path):
+    """write_cases_batch 应将 ui / api 类型的测试点归并到 functional。"""
+    from insight_aitest.modules.testcase.persistence.database import TestCaseDatabase
+    from insight_aitest.modules.testcase.persistence.models import TestCase, CaseType, CaseStatus, CasePriority
+
+    case_db = TestCaseDatabase(str(tmp_path / "tc_norm.db"))
+    seen_types = []
+
+    def fake_generate(point, **kwargs):
+        seen_types.append(point.suggested_type)
+        return TestCase(
+            title=f"用例-{point.summary}", type=point.suggested_type, description="描述",
+            priority=CasePriority.P2, status=CaseStatus.DRAFT, test_design=point.suggested_design,
+            preconditions="无", content={"steps": [{"no": 1, "action": "操作", "data": ""}], "expected": "成功"},
+        )
+
+    ctx = SkillContext(
+        llm=FakeLLM(), config=MagicMock(chat_model="fake"),
+        retriever=MagicMock(), generator=MagicMock(generate=fake_generate),
+        case_db=case_db, project_id=1, version_id=2,
+    )
+    skill = SKILLS["write_cases_batch"]
+    result = skill.execute({
+        "test_points": [
+            {"id": "tp1", "summary": "UI 弹窗交互", "suggested_type": "ui", "suggested_design": "positive"},
+            {"id": "tp2", "summary": "接口返回校验", "suggested_type": "api", "suggested_design": "negative"},
+        ],
+        "task_id": 9,
+    }, ctx)
+    assert result["generated"] == 2
+    assert seen_types == [CaseType.FUNCTIONAL, CaseType.FUNCTIONAL]
+
+
+async def test_write_cases_batch_emits_progress_events(tmp_path):
+    """_write_cases_batch 应推送开始、逐条完成、质量自检等 progress 事件。"""
+    import asyncio
+    from insight_aitest.modules.testcase.persistence.database import TestCaseDatabase
+    from insight_aitest.modules.testcase.persistence.models import TestCase, CaseType, CaseStatus, CasePriority
+
+    case_db = TestCaseDatabase(str(tmp_path / "tc_prog.db"))
+    queue: asyncio.Queue = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+
+    def fake_generate(point, **kwargs):
+        return TestCase(
+            title=f"用例-{point.summary}", type=CaseType.FUNCTIONAL, description="描述",
+            priority=CasePriority.P2, status=CaseStatus.DRAFT, test_design=point.suggested_design,
+            preconditions="无", content={"steps": [{"no": 1, "action": "操作", "data": ""}], "expected": "成功"},
+        )
+
+    ctx = SkillContext(
+        llm=FakeLLM(), config=MagicMock(chat_model="fake"),
+        retriever=MagicMock(), generator=MagicMock(generate=fake_generate),
+        case_db=case_db, project_id=1, version_id=2,
+        queue=queue, _loop=loop,
+    )
+    skill = SKILLS["write_cases_batch"]
+    result = await asyncio.to_thread(
+        skill.execute,
+        {
+            "test_points": [
+                {"id": "tp1", "summary": "点1", "suggested_type": "functional", "suggested_design": "positive"},
+                {"id": "tp2", "summary": "点2", "suggested_type": "functional", "suggested_design": "negative"},
+            ],
+            "task_id": 11,
+        },
+        ctx,
+    )
+    assert result["generated"] == 2
+
+    events = []
+    while not queue.empty():
+        events.append(queue.get_nowait())
+    progress_payloads = [e.data for e in events if e.type == "progress"]
+    assert any(p.get("stage") == "generating" and p.get("current") == 0 for p in progress_payloads)
+    assert any(p.get("stage") == "generating" and p.get("current") == 2 and p.get("generated") == 2 for p in progress_payloads)
+    assert any(p.get("stage") == "validating" for p in progress_payloads)
+
+
+def test_write_cases_batch_uses_grouped_generate_batch(tmp_path):
+    """支持 generate_batch 时应按模块分批调用 generate_batch 并落库全部用例。"""
+    from insight_aitest.modules.testcase.persistence.database import TestCaseDatabase
+    from insight_aitest.modules.testcase.persistence.models import (
+        TestCase, CaseType, CaseStatus, CasePriority,
+    )
+
+    case_db = TestCaseDatabase(str(tmp_path / "tc_micro.db"))
+    batch_calls = []
+
+    def fake_generate_batch(points, **kwargs):
+        batch_calls.append([p.id for p in points])
+        return [
+            (
+                p,
+                TestCase(
+                    title=f"用例-{p.summary}",
+                    type=p.suggested_type,
+                    description=f"验证{p.summary}",
+                    priority=CasePriority.P2,
+                    status=CaseStatus.DRAFT,
+                    test_design=p.suggested_design,
+                    preconditions="无",
+                    content={"steps": [{"no": 1, "action": "执行", "data": ""}], "expected": "预期达成"},
+                    tags=[],
+                ),
+            )
+            for p in points
+        ]
+
+    gen = MagicMock()
+    gen.generate_batch = fake_generate_batch
+    ctx = SkillContext(
+        llm=FakeLLM(),
+        config=MagicMock(chat_model="fake-model"),
+        retriever=MagicMock(),
+        generator=gen,
+        case_db=case_db,
+        project_id=1,
+        version_id=2,
+    )
+    test_points = [
+        {"id": "a1", "module": "模糊", "summary": "模糊1", "suggested_type": "functional", "suggested_design": "positive"},
+        {"id": "a2", "module": "模糊", "summary": "模糊2", "suggested_type": "functional", "suggested_design": "boundary"},
+        {"id": "b1", "module": "遮罩", "summary": "遮罩1", "suggested_type": "functional", "suggested_design": "positive"},
+        {"id": "b2", "module": "遮罩", "summary": "遮罩2", "suggested_type": "functional", "suggested_design": "negative"},
+        {"id": "b3", "module": "遮罩", "summary": "遮罩3", "suggested_type": "functional", "suggested_design": "edge"},
+    ]
+    res = SKILLS["write_cases_batch"].execute({"test_points": test_points, "task_id": 88}, ctx)
+    assert res["generated"] == 5
+    assert res["failed"] == 0
+    assert sorted(batch_calls) == [["a1", "a2"], ["b1", "b2", "b3"]]
+    assert len(case_db.list_cases_by_batch(res["batch_id"])) == 5

@@ -53,7 +53,13 @@ export function CaseList() {
   // 过滤用例
   const filteredCases = useMemo(() => {
     return cases.filter((c) => {
-      if (selectedType && c.type !== selectedType) return false;
+      if (selectedType) {
+        if (selectedType === 'functional') {
+          if (c.type !== 'functional' && c.type !== 'ui') return false;
+        } else if (c.type !== selectedType) {
+          return false;
+        }
+      }
       if (selectedPriority && c.priority !== selectedPriority) return false;
       if (selectedStatus && c.status !== selectedStatus) return false;
       if (searchKeyword.trim()) {
@@ -202,9 +208,7 @@ export function CaseList() {
         >
           <option value="">{t('testcase.allTypes', '全部类型')}</option>
           <option value="functional">{t('testcase.typeFunctional', '功能用例')}</option>
-          <option value="api">{t('testcase.typeApi', '接口用例')}</option>
           <option value="performance">{t('testcase.typePerformance', '性能用例')}</option>
-          <option value="ui">{t('testcase.typeUi', 'UI用例')}</option>
         </select>
 
         {/* 优先级筛选 */}

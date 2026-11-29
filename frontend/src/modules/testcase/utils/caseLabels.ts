@@ -1,7 +1,6 @@
 export const CASE_TYPE_LABELS: Record<string, string> = {
   functional: '功能用例',
-  api: '接口用例',
-  ui: 'UI用例',
+  ui: '功能用例',
   performance: '性能用例',
 };
 

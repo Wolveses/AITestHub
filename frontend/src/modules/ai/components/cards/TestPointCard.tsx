@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { useTaskStore } from '../../store/taskStore';
-import { glassPanelStrong, primaryButton, text, RADIUS, SPRING } from '../agentStyles';
+import { glassPanelStrong, ghostButton, primaryButton, text, RADIUS, SPRING } from '../agentStyles';
 import { formatCaseType, formatTestDesign } from '../../../testcase/utils/caseLabels';
 
 /** 一条测试点（agent message.content 里 JSON 数组的元素结构）
@@ -23,9 +24,14 @@ interface TestPoint {
  *  展示 agent 提取的测试点，允许移除不想要的，确认范围后触发生成。 */
 export function TestPointCard({ taskId }: { taskId: number }) {
   const messages = useTaskStore((s) => s.messages);
+  const supplementPoints = useTaskStore((s) => s.supplementPoints);
   const generateBatch = useTaskStore((s) => s.generateBatch);
   const phase = useTaskStore((s) => s.phase);
   const [generating, setGenerating] = useState(false);
+  const [showSupplement, setShowSupplement] = useState(false);
+  const [supplementText, setSupplementText] = useState('');
+  const [supplementing, setSupplementing] = useState(false);
+  const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const { t } = useTranslation();
 
   // 找到该 task 对应的 test_points 卡片消息
@@ -60,7 +66,7 @@ export function TestPointCard({ taskId }: { taskId: number }) {
     });
 
   const confirm = async () => {
-    if (visible.length === 0 || isBusy) return;
+    if (visible.length === 0 || isBusy || supplementing) return;
     setGenerating(true);
     try {
       // generateBatch 触发两阶段批量生成
@@ -68,6 +74,38 @@ export function TestPointCard({ taskId }: { taskId: number }) {
     } finally {
       // streamTask 走完后（done/error/cancelled）恢复按钮，允许重试或再次确认
       setGenerating(false);
+    }
+  };
+
+  const handleSupplement = async () => {
+    const trimmed = supplementText.trim();
+    if (!trimmed || supplementing || isBusy) return;
+    setSupplementing(true);
+    try {
+      const res = await supplementPoints(
+        taskId,
+        trimmed,
+        visible as unknown as Record<string, unknown>[],
+      );
+      if (res) {
+        if (res.added_count > 0) {
+          setRemoved(new Set());
+          setAddedIds((prev) => {
+            const next = new Set(prev);
+            for (const p of res.added) {
+              if (p.id !== undefined && p.id !== null) next.add(String(p.id));
+            }
+            return next;
+          });
+          setSupplementText('');
+          setShowSupplement(false);
+          toast.success(t('ai.supplementAdded', { count: res.added_count }));
+        } else {
+          toast.info(t('ai.supplementEmpty'));
+        }
+      }
+    } finally {
+      setSupplementing(false);
     }
   };
 
@@ -122,6 +160,23 @@ export function TestPointCard({ taskId }: { taskId: number }) {
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, color: text.primary, lineHeight: 1.5, wordBreak: 'break-word' }}>
+                    {p.id !== undefined && addedIds.has(String(p.id)) && (
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 600,
+                          color: text.success,
+                          background: 'rgba(52,211,153,0.12)',
+                          border: '1px solid rgba(52,211,153,0.3)',
+                          borderRadius: RADIUS.sm,
+                          padding: '1px 6px',
+                          marginRight: 6,
+                          verticalAlign: '1px',
+                        }}
+                      >
+                        {t('ai.supplementNewBadge')}
+                      </span>
+                    )}
                     {p.summary || p.description || t('ai.noDescription')}
                   </div>
                   {p.rationale && (
@@ -168,19 +223,110 @@ export function TestPointCard({ taskId }: { taskId: number }) {
         </div>
       )}
 
-      <div style={{ marginTop: 14 }}>
-        <button
-          onClick={confirm}
-          disabled={visible.length === 0 || isBusy}
-          title={isBusy ? t('ai.generatingHint') : t('ai.confirmScopeHint')}
+      {showSupplement && (
+        <div
           style={{
-            ...primaryButton,
-            opacity: visible.length === 0 || isBusy ? 0.4 : 1,
-            transition: `all 0.15s ${SPRING}`,
+            marginTop: 12,
+            padding: 10,
+            borderRadius: RADIUS.md,
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-strong)',
           }}
         >
-          {isBusy ? t('ai.generatingHint') : t('ai.confirmScopeBtn', { count: visible.length })}
-        </button>
+          <div style={{ fontSize: 11, color: text.muted, marginBottom: 6 }}>
+            {t('ai.supplementDesc')}
+          </div>
+          <textarea
+            value={supplementText}
+            onChange={(e) => setSupplementText(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                e.preventDefault();
+                handleSupplement();
+              }
+            }}
+            placeholder={t('ai.supplementPlaceholder')}
+            rows={3}
+            disabled={supplementing || isBusy}
+            autoFocus
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              background: 'var(--bg-elevated)',
+              color: text.primary,
+              border: '1px solid var(--hairline-soft)',
+              borderRadius: RADIUS.sm,
+              padding: '8px 10px',
+              fontSize: 13,
+              lineHeight: 1.5,
+              fontFamily: 'inherit',
+              resize: 'vertical',
+              outline: 'none',
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+            <button
+              onClick={() => {
+                setShowSupplement(false);
+                setSupplementText('');
+              }}
+              disabled={supplementing}
+              style={{
+                ...ghostButton,
+                padding: '6px 14px',
+                fontSize: 12,
+                opacity: supplementing ? 0.5 : 1,
+              }}
+            >
+              {t('ai.supplementCancel')}
+            </button>
+            <button
+              onClick={handleSupplement}
+              disabled={!supplementText.trim() || supplementing || isBusy}
+              style={{
+                ...primaryButton,
+                padding: '6px 14px',
+                fontSize: 12,
+                opacity: !supplementText.trim() || supplementing || isBusy ? 0.4 : 1,
+              }}
+            >
+              {supplementing ? t('ai.supplementing') : t('ai.supplementSubmit')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ marginTop: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            onClick={confirm}
+            disabled={visible.length === 0 || isBusy || supplementing}
+            title={isBusy ? t('ai.generatingHint') : t('ai.confirmScopeHint')}
+            style={{
+              ...primaryButton,
+              opacity: visible.length === 0 || isBusy || supplementing ? 0.4 : 1,
+              transition: `all 0.15s ${SPRING}`,
+            }}
+          >
+            {isBusy ? t('ai.generatingHint') : t('ai.confirmScopeBtn', { count: visible.length })}
+          </button>
+          {!showSupplement && (
+            <button
+              onClick={() => setShowSupplement(true)}
+              disabled={isBusy || supplementing}
+              style={{
+                ...ghostButton,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                opacity: isBusy || supplementing ? 0.4 : 1,
+              }}
+            >
+              <Plus size={14} strokeWidth={1.75} />
+              {t('ai.supplementBtn')}
+            </button>
+          )}
+        </div>
         {!isBusy && (
           <div style={{ fontSize: 10, color: text.muted, marginTop: 6 }}>
             {t('ai.confirmScopeFooter')}

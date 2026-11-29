@@ -57,12 +57,10 @@ export function CaseEditor() {
         </Row>
         <div style={{ display: 'flex', gap: 12 }}>
           <Row label={t('testcase.status')}>
-            <select style={inputStyle} value={form.type} disabled
+            <select style={inputStyle} value={form.type === 'ui' ? 'functional' : form.type} disabled
               onChange={(e) => set('type', e.target.value)}>
               <option value="functional">{t('testcase.typeFunctional')}</option>
-              <option value="api">{t('testcase.typeApi')}</option>
               <option value="performance">{t('testcase.typePerformance')}</option>
-              <option value="ui">{t('testcase.typeUi')}</option>
             </select>
           </Row>
           <Row label={t('testcase.priority')}>

@@ -78,3 +78,37 @@ def test_extract_json_garbage():
 
 def test_extract_json_object():
     assert _extract_json('{"a":1}') == {"a": 1}
+
+
+def test_analyze_normalizes_ui_and_api_to_functional():
+    """UI 和接口类型测试点应归并到 functional 功能用例。"""
+    retriever = MagicMock()
+    retriever.retrieve.return_value = []
+    llm = MagicMock()
+    llm.chat.return_value = (
+        '[{"id":"tp-1","summary":"按钮点击交互","suggested_type":"ui","suggested_design":"positive"},'
+        '{"id":"tp-2","summary":"登录接口鉴权","suggested_type":"api","suggested_design":"negative"},'
+        '{"id":"tp-3","summary":"压测并发","suggested_type":"performance","suggested_design":"edge"}]'
+    )
+    az = Analyzer(retriever, llm, _cfg())
+    points = az.analyze("全量测试", document_ids=None)
+    assert len(points) == 3
+    assert points[0].suggested_type == CaseType.FUNCTIONAL
+    assert points[1].suggested_type == CaseType.FUNCTIONAL
+    assert points[2].suggested_type == CaseType.PERFORMANCE
+
+
+def test_analyze_parses_optional_module():
+    """Analyzer 应正确解析可选 module 字段（缺失时默认为空串）。"""
+    retriever = MagicMock()
+    retriever.retrieve.return_value = []
+    llm = MagicMock()
+    llm.chat.return_value = (
+        '[{"id":"tp-1","module":"模糊特效","summary":"启用模糊","suggested_type":"functional","suggested_design":"positive"},'
+        '{"id":"tp-2","summary":"无模块测试点","suggested_type":"functional","suggested_design":"negative"}]'
+    )
+    az = Analyzer(retriever, llm, _cfg())
+    points = az.analyze("特效测试", document_ids=None)
+    assert len(points) == 2
+    assert points[0].module == "模糊特效"
+    assert points[1].module == ""

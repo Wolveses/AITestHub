@@ -530,6 +530,36 @@ class AIDatabase:
             t.updated_at = datetime.now()
             return True
 
+    def update_task_test_points(self, task_id: int, test_points: list[dict]) -> bool:
+        """更新任务 result_json 中 extract_test_points 步骤的测试点列表。"""
+        with session_scope(self.db_path) as s:
+            t = s.get(Task, task_id)
+            if t is None:
+                return False
+            existing = dict(t.result_json) if t.result_json else {}
+            steps = [dict(st) for st in (existing.get("steps") or [])]
+            updated = False
+            for st in steps:
+                if st.get("skill") == "extract_test_points":
+                    st["test_points"] = test_points
+                    st["count"] = len(test_points)
+                    updated = True
+                    break
+            if not updated:
+                steps.append(
+                    {
+                        "step_index": len(steps),
+                        "skill": "extract_test_points",
+                        "desc": "提取全量需求测试点",
+                        "test_points": test_points,
+                        "count": len(test_points),
+                    }
+                )
+            existing["steps"] = steps
+            t.result_json = existing
+            t.updated_at = datetime.now()
+            return True
+
     def update_task_source_mode(self, task_id: int, source_mode: str) -> None:
         """更新 task 的来源模式（full/quick_analyze/quick_image/batch 等）。"""
         with session_scope(self.db_path) as s:

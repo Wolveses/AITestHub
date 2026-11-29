@@ -55,7 +55,7 @@ _UNDERSTAND_PROMPT = """你是一个资深测试 Agent。用户给了你一个�
 
 意图分类规则：
 1. greeting_or_empty: 用户输入仅为日常问候（如"你好"、"hi"、"在吗"、"早上好"）、礼貌用语、无意义字符或空泛寒暄，且没有上传有效需求文档。此时无法执行测试任务。
-2. case_generate: 用户希望基于输入的需求或上传的文档生成测试用例（功能用例、接口用例、UI用例等）。
+2. case_generate: 用户希望基于输入的需求或上传的文档生成测试用例（功能用例、性能用例等）。
 3. case_review: 用户提供了已有的测试用例，希望进行用例评审、质量分析、补充边界或优化建议。
 4. test_execute: 用户希望执行接口测试、UI测试或自动化测试套件。
 5. other: 其它明确的测试相关任务。
@@ -85,44 +85,8 @@ _UNDERSTAND_PROMPT = """你是一个资深测试 Agent。用户给了你一个�
 }}"""
 
 
-_STRATEGY_PROMPT = """你是一个资深测试 Agent。基于以下测试需求理解，提出 3-4 个测试策略选项让用户选择。
-
-需求理解：
-- 摘要：{summary}
-- 测试范围：{scope}
-- 可用文档类型：{doc_types_info}
-- 能力限制：{capability_mask}
-
-可用 skill：
-{catalog}
-
-闭环说明：
-- 生成接口用例（write_api_case）后，可用 execute_api_case 执行验证
-- 引用上一步生成的用例时，case_id 用 "$prev"（自动解析为上一步的 case_id）
-- 想让执行失败后自动分析+修复，在该 step 加 "loop": {{"enabled": true, "max_fixes": 2}}
-- 执行→（失败）→analyze_failure→fix_api_case→重新执行，自动闭环
-- 接口需多组数据（边界/等价类）时：generate_data_driven_api_case → execute_data_driven_api_case
-- 有 UI 截图时：write_ui_case_from_image（params 带 images base64 + base_url）
-- 需要从需求文档批量生成用例时是两阶段流程：阶段1 用 extract_test_points（params.documents_text 传需求原文）提取测试点，**策略的 plan 只放 extract_test_points 这一步**（不要把 write_cases_batch 也放进 plan，否则会跳过人工确认环节）。用户在审阅面板确认/删减测试点后，前端自动触发阶段2 的 write_cases_batch 批量生成。AI 生成准确率约 80%，人工确认范围是不可省的环节。
-
-**关键规则：当用户上传了需求文档（scope 或 summary 涉及"需求文档"/"批量"/"从文档生成"）时，必须把 E 型策略（批量生成用例）作为第一个策略选项。** 这是最适合该场景的策略——逐条手写 write_functional_case 在批量场景下效率极低且容易遗漏。
-
-请提出策略选项，每个策略包含不同范围的测试计划。输出 JSON 数组：
-[{{"id": "A", "label": "策略简称", "description": "这个策略覆盖什么", "plan": [{{"skill": "skill_id", "desc": "步骤描述", "params": {{...}}}}]}}]
-
-策略应从窄到宽递进，例如：
-- A: 需求测试点规划与批量生成（两阶段闭环，plan 仅含 extract_test_points 一步），从需求提取系统性测试点供人工确认范围，确认后由前端触发批量生成。**用例生成场景此项必须为 A（首选）**
-- B: 核心业务功能覆盖（plan 含 extract_test_points，聚焦核心业务路径）
-- C: 接口自动化测试闭环（generate_data_driven_api_case → execute_data_driven_api_case 带 loop）
-- D: 全量测试设计闭环（涵盖功能、接口与异常边界）
-
-注意：E 型（extract_test_points）策略的 plan 里不能出现 write_cases_batch、write_functional_case、write_api_case 等生成 skill——它们属于阶段2，由前端在用户确认测试点后自动触发。
-
-请直接输出 JSON 数组（不要额外解释）。"""
-
-
 class Planner:
-    """Agent 规划器：理解 → 策略 → 计划。"""
+    """Agent 规划器：理解 → 默认全量测试设计策略 → 计划。"""
 
     def __init__(self, llm: "LLMClient", config: "LLMConfig") -> None:
         self.llm = llm
@@ -209,96 +173,40 @@ class Planner:
 
         return self._build_understand_result(data, intent, documents)
 
-    # ===== 阶段 B：策略生成 =====
+    # ===== 阶段 B：默认策略（仅保留全量测试用例设计） =====
 
     def propose_strategies(
         self, context: dict, document_ids: list[int] | None = None
     ) -> list[dict]:
-        """基于理解摘要 → 测试策略选项（现在注入文档类型和能力限制）。"""
+        """直接返回唯一默认策略「全量测试用例设计」，不再生成多策略供用户选择。"""
         if not context.get("is_actionable", True):
             return []
+        return [self._default_strategy(context, document_ids=document_ids)]
 
-        summary = context.get("summary", "")
-        scope = context.get("scope", [])
-        scope_text = "、".join(scope) if scope else "未明确"
-
-        # 构建文档类型信息 + 能力掩码
-        doc_types = context.get("doc_types", {})
-        doc_types_info = doc_types.get("detail", "未检测到文档类型信息")
-        missing = context.get("missing_for", {})
-
-        capability_parts = []
-        has_prd = doc_types.get("has_prd", False)
-        has_api_doc = doc_types.get("has_api_doc", False)
-        has_ui_image = doc_types.get("has_ui_image", False)
-
-        if has_prd:
-            capability_parts.append("✅ 功能用例：可生成（有PRD需求文档）")
-        else:
-            capability_parts.append("⚠️ 功能用例：缺少PRD，可能不准确")
-        if has_api_doc:
-            capability_parts.append("✅ 接口用例：可生成（有API文档）")
-        else:
-            capability_parts.append(
-                f"🚫 接口用例：不可生成。{missing.get('api_test', '需要接口文档（Swagger/OpenAPI等）')}"
-            )
-        if has_ui_image:
-            capability_parts.append("✅ UI用例：可生成（有截图/设计稿）")
-        else:
-            capability_parts.append(
-                f"🚫 UI用例：不可生成。{missing.get('ui_test', '需要UI截图或设计稿')}"
-            )
-        capability_mask = "\n".join(capability_parts)
-
-        prompt = _STRATEGY_PROMPT.format(
-            summary=summary,
-            scope=scope_text,
-            doc_types_info=doc_types_info,
-            capability_mask=capability_mask,
-            catalog=get_skill_catalog(),
-        )
-        raw = self.llm.chat([{"role": "user", "content": prompt}])
-        data = _extract_json(raw)
-
-        if not data or not isinstance(data, list):
-            # 降级：返回一个默认全量策略
-            return [self._default_strategy()]
-
-        # 校验每个策略的 plan 中的 skill id
-        valid = []
-        for strat in data:
-            if not isinstance(strat, dict) or "plan" not in strat:
-                continue
-            plan = self._validate_plan(strat.get("plan", []), document_ids=document_ids)
-            valid.append(
-                {
-                    "id": strat.get("id", chr(65 + len(valid))),  # A, B, C...
-                    "label": strat.get("label", "测试策略"),
-                    "description": strat.get("description", ""),
-                    "plan": plan,
-                }
-            )
-
-        return valid if valid else [self._default_strategy()]
-
-    def _default_strategy(self) -> dict:
-        """降级默认策略：需求测试点提取与规划（两阶段第一阶段）。"""
-        return {
-            "id": "A",
-            "label": "需求测试点规划与批量生成",
-            "description": "提取可测点并在人工确认范围后批量生成测试用例集",
-            "plan": [
-                {
-                    "skill": "rag_search",
-                    "desc": "检索知识库",
-                    "params": {"query": ""},
-                },
+    def _default_strategy(
+        self, context: dict | None = None, document_ids: list[int] | None = None
+    ) -> dict:
+        """默认唯一策略：全量测试用例设计（两阶段第一阶段：提取全量测试点）。"""
+        ctx = context or {}
+        query = ctx.get("summary") or ""
+        if not query and ctx.get("scope"):
+            query = "、".join(ctx["scope"])
+        effective_doc_ids = document_ids if document_ids else ctx.get("document_ids")
+        plan = self._validate_plan(
+            [
                 {
                     "skill": "extract_test_points",
-                    "desc": "提取需求测试点",
-                    "params": {"query": ""},
-                },
+                    "desc": "提取全量需求测试点",
+                    "params": {"query": query},
+                }
             ],
+            document_ids=effective_doc_ids,
+        )
+        return {
+            "id": "full",
+            "label": "全量测试用例设计",
+            "description": "全面分析需求与文档上下文，涵盖功能、接口与异常边界测试点，确认范围后批量生成用例",
+            "plan": plan,
         }
 
     def _validate_plan(self, plan: list, document_ids: list[int] | None = None) -> list[dict]:
@@ -388,89 +296,11 @@ class Planner:
     def propose_strategies_stream(
         self, context: dict, thinking_level: str = "off", document_ids: list[int] | None = None
     ) -> Iterator[tuple[str, object]]:
-        """流式策略生成：yield (kind, data)。同 understand_stream 结构。"""
+        """流式策略生成：直接产出唯一默认策略「全量测试用例设计」。"""
         if not context.get("is_actionable", True):
             yield ("result", [])
             return
-
-        summary = context.get("summary", "")
-        scope = context.get("scope", [])
-        scope_text = "、".join(scope) if scope else "未明确"
-
-        # 构建文档类型信息 + 能力掩码（同 propose_strategies）
-        doc_types = context.get("doc_types", {})
-        doc_types_info = doc_types.get("detail", "未检测到文档类型信息")
-        missing = context.get("missing_for", {})
-        has_prd = doc_types.get("has_prd", False)
-        has_api_doc = doc_types.get("has_api_doc", False)
-        has_ui_image = doc_types.get("has_ui_image", False)
-        capability_parts = []
-        if has_prd:
-            capability_parts.append("✅ 功能用例：可生成（有PRD需求文档）")
-        else:
-            capability_parts.append("⚠️ 功能用例：缺少PRD，可能不准确")
-        if has_api_doc:
-            capability_parts.append("✅ 接口用例：可生成（有API文档）")
-        else:
-            capability_parts.append(
-                f"🚫 接口用例：不可生成。{missing.get('api_test', '需要接口文档')}"
-            )
-        if has_ui_image:
-            capability_parts.append("✅ UI用例：可生成（有截图/设计稿）")
-        else:
-            capability_parts.append(
-                f"🚫 UI用例：不可生成。{missing.get('ui_test', '需要UI截图或设计稿')}"
-            )
-        capability_mask = "\n".join(capability_parts)
-
-        prompt = _STRATEGY_PROMPT.format(
-            summary=summary,
-            scope=scope_text,
-            doc_types_info=doc_types_info,
-            capability_mask=capability_mask,
-            catalog=get_skill_catalog(),
-        )
-        try:
-            if thinking_level and thinking_level != "off":
-                raw_iter = self.llm.stream_chat_raw(
-                    [{"role": "user", "content": prompt}], thinking_level=thinking_level
-                )
-            else:
-                raw_iter = (
-                    ("content", tok)
-                    for tok in self.llm.stream_chat([{"role": "user", "content": prompt}])
-                )
-            full = []
-            for kind, text in raw_iter:
-                if kind == "reasoning":
-                    yield ("thinking", text)
-                else:
-                    full.append(text)
-            raw = "".join(full)
-            if not raw.strip():
-                yield ("error", "模型返回空回复，请重试")
-                return
-            data = _extract_json(raw)
-            if not data or not isinstance(data, list):
-                strategies = [self._default_strategy()]
-            else:
-                valid = []
-                for strat in data:
-                    if not isinstance(strat, dict) or "plan" not in strat:
-                        continue
-                    plan = self._validate_plan(strat.get("plan", []), document_ids=document_ids)
-                    valid.append(
-                        {
-                            "id": strat.get("id", chr(65 + len(valid))),
-                            "label": strat.get("label", "测试策略"),
-                            "description": strat.get("description", ""),
-                            "plan": plan,
-                        }
-                    )
-                strategies = valid if valid else [self._default_strategy()]
-            yield ("result", strategies)
-        except Exception as e:
-            yield ("error", str(e))
+        yield ("result", [self._default_strategy(context, document_ids=document_ids)])
 
     # ===== 兼容旧流程 =====
 

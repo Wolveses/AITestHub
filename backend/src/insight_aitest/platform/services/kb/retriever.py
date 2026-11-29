@@ -580,22 +580,26 @@ class Retriever:
                 continue
         return results
 
-    # ── Rerank (重排层：支持 Cross-Encoder API 与 LLM 打分兜底) ──
+    # ── Rerank (重排层：Cross-Encoder API 与 LLM 打分各自独立，不跨策略回退) ──
 
     def _rerank(self, query: str, candidates: list["ScoredChunk"], k: int) -> list["ScoredChunk"]:
         if not candidates:
             return candidates
 
         provider = getattr(self.config, "rerank_provider", "llm")
-        # 未单独配置 rerank 端点时回退到 LLM 端点（设置页「与 LLM 保持一致」）
-        rerank_base = getattr(self.config, "rerank_base_url", "") or getattr(
-            self.config, "llm_base_url", ""
-        )
-        if provider == "cross_encoder" and rerank_base:
+        if provider == "cross_encoder":
+            # 未单独配置 rerank 端点时回退到 LLM 端点（设置页「与 LLM 保持一致」）
+            rerank_base = getattr(self.config, "rerank_base_url", "") or getattr(
+                self.config, "llm_base_url", ""
+            )
+            if not rerank_base:
+                logger.warning("[KB-Retrieve] Cross-Encoder Rerank 未配置可用端点，跳过重排直接沿用粗排/RRF排序")
+                return candidates[:k]
             try:
                 return self._cross_encoder_rerank(query, candidates, k)
-            except Exception:
-                pass  # Cross-Encoder 异常降级走 LLM
+            except Exception as e:
+                logger.warning(f"[KB-Retrieve] Cross-Encoder Rerank 失败，跳过重排直接沿用粗排/RRF排序: {e}")
+                return candidates[:k]
 
         try:
             scores = self._llm_score(query, [c.chunk.text for c in candidates])

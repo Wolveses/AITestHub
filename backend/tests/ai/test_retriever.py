@@ -124,6 +124,47 @@ def test_rerank_llm_failure_falls_back_to_vector_order():
     assert results[0].chunk.id == 0
 
 
+def test_cross_encoder_failure_does_not_fallback_to_llm():
+    """cross_encoder 重排失败时直接回退粗排/向量排序，不再降级调用 LLM 打分。"""
+    from unittest.mock import patch
+
+    vs = MagicMock()
+    cfg = AIConfig(
+        llm_api_key="k", llm_base_url="https://api.example.com/v1",
+        embed_dim=4, top_k=2, min_score=0.0,
+        rerank_enabled=True, rerank_fetch_k=5, rerank_provider="cross_encoder",
+        vector_enabled=True,
+    )
+    llm = MagicMock()
+    llm.embed_query.return_value = [0.1] * 4
+    vs.search.return_value = [_chunk(0, 0.9), _chunk(1, 0.8), _chunk(2, 0.7)]
+    r = Retriever(vs, None, llm, cfg)
+    with patch.object(r, "_cross_encoder_rerank", side_effect=RuntimeError("404 Not Found")):
+        results = r.retrieve("query")
+    assert len(results) == 2
+    assert results[0].chunk.id == 0
+    llm.chat.assert_not_called()
+
+
+def test_cross_encoder_empty_base_url_does_not_fallback_to_llm():
+    """cross_encoder 无可用端点时不回退 LLM 打分，直接返回粗排前 top_k。"""
+    vs = MagicMock()
+    cfg = AIConfig(
+        llm_api_key="k", llm_base_url="", rerank_base_url="",
+        embed_dim=4, top_k=2, min_score=0.0,
+        rerank_enabled=True, rerank_fetch_k=5, rerank_provider="cross_encoder",
+        vector_enabled=True,
+    )
+    llm = MagicMock()
+    llm.embed_query.return_value = [0.1] * 4
+    vs.search.return_value = [_chunk(0, 0.9), _chunk(1, 0.8), _chunk(2, 0.7)]
+    r = Retriever(vs, None, llm, cfg)
+    results = r.retrieve("query")
+    assert len(results) == 2
+    assert results[0].chunk.id == 0
+    llm.chat.assert_not_called()
+
+
 def test_rerank_skipped_when_candidates_le_top_k():
     """候选数 ≤ top_k 时不触发 rerank（没必要重排）。"""
     vs = MagicMock()

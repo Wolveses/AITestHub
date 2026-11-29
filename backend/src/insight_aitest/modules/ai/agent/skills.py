@@ -894,6 +894,7 @@ def _extract_test_points(params: dict, ctx: SkillContext) -> dict:
     serialized = [
         {
             "id": p.id,
+            "module": getattr(p, "module", ""),
             "summary": p.summary,
             "suggested_type": p.suggested_type.value,
             "suggested_design": p.suggested_design.value,
@@ -904,16 +905,73 @@ def _extract_test_points(params: dict, ctx: SkillContext) -> dict:
     return {"test_points": serialized, "count": len(serialized)}
 
 
-def _write_cases_batch(params: dict, ctx: SkillContext) -> dict:
-    """阶段2：批量生成用例（逐条调 generator.generate）。
+def _emit_batch_progress(ctx: SkillContext, payload: dict) -> None:
+    """跨线程向任务 SSE 队列推送批量生成进度事件。"""
+    queue = ctx.queue
+    loop = getattr(ctx, "_loop", None)
+    if queue is None or loop is None:
+        return
+    try:
+        if getattr(loop, "is_closed", lambda: False)():
+            return
+        import asyncio
+        from collections import namedtuple
 
-    对每个测试点构造 TestPoint → generator.generate → 落库。单条失败不中断，记录 failed。
-    每条标记 source=ai:batch:{{model}}、task_id、batch_id。
-    """
-    import time
+        Evt = namedtuple("Evt", ["type", "data"])
+        coro = queue.put(Evt("progress", payload))
+        try:
+            asyncio.run_coroutine_threadsafe(coro, loop)
+        except Exception:
+            coro.close()
+    except Exception:
+        pass
 
+
+def _build_test_point(tp: dict, fallback_idx: int):
+    """将测试点 dict 转为 TestPoint（将 ui/api 类型归并到 functional）。"""
     from insight_aitest.modules.testcase.generator.analyzer import TestPoint
     from insight_aitest.modules.testcase.persistence.models import CaseType, TestType
+
+    raw_type = str(tp.get("suggested_type", tp.get("type_hint", "functional"))).strip().lower()
+    if raw_type in ("ui", "api"):
+        raw_type = "functional"
+    try:
+        case_type = CaseType(raw_type)
+    except ValueError:
+        case_type = CaseType.FUNCTIONAL
+    try:
+        design = TestType(tp.get("suggested_design", tp.get("design_hint", "positive")))
+    except ValueError:
+        design = TestType.POSITIVE
+    return TestPoint(
+        id=tp.get("id", f"tp-{fallback_idx}"),
+        summary=tp.get("summary", tp.get("description", "")),
+        suggested_type=case_type,
+        suggested_design=design,
+        rationale=tp.get("rationale", "批量生成"),
+        module=str(tp.get("module") or "").strip(),
+    )
+
+
+def _supports_generate_batch(generator) -> bool:
+    """判断生成器是否支持小批量接口（兼容仅 mock 了 generate 的单测替身）。"""
+    from unittest.mock import NonCallableMock
+
+    if isinstance(generator, NonCallableMock):
+        return "generate_batch" in vars(generator)
+    return callable(getattr(generator, "generate_batch", None))
+
+
+def _write_cases_batch(params: dict, ctx: SkillContext) -> dict:
+    """阶段2：小批量分组 + 受控并发生成用例（支持实时进度推送与单条兜底）。
+
+    同类型且同模块/语义相近的测试点每 3-5 条合为一批（共用 1 次检索与 1 次 LLM 请求），
+    单批并行度 ≤ 4；缺失或校验异常的测试点自动在生成器内降级为单条生成兜底。
+    """
+    import concurrent.futures
+    import time
+
+    from insight_aitest.modules.testcase.generator.generator import group_test_points
 
     test_points = params.get("test_points") or []
     task_id = params.get("task_id")
@@ -942,78 +1000,134 @@ def _write_cases_batch(params: dict, ctx: SkillContext) -> dict:
         if task_id is not None
         else f"batch-manual-{int(time.time())}"
     )
-    case_ids = []
+    points_to_gen = [
+        _build_test_point(tp, idx + 1)
+        for idx, tp in enumerate(test_points)
+        if isinstance(tp, dict)
+    ]
+    total = len(points_to_gen)
+    case_ids: list[int] = []
     failed = 0
-    total = len(test_points)
-    # 推送进度事件到 SSE 队列（供前端实时展示）
-    queue = ctx.queue
-    loop = None
-    if queue is not None and hasattr(ctx, "_loop"):
-        loop = ctx._loop
 
-    for i, tp in enumerate(test_points):
-        if not isinstance(tp, dict):
-            continue
-        # 每生成一条推送进度
-        if queue is not None and loop is not None:
-            try:
-                import asyncio
-                from collections import namedtuple
+    if total > 0:
+        _emit_batch_progress(
+            ctx,
+            {
+                "step": "generate_case",
+                "stage": "generating",
+                "current": 0,
+                "total": total,
+                "generated": 0,
+                "failed": 0,
+                "message": f"开始批量生成用例（0/{total}）",
+            },
+        )
 
-                Evt = namedtuple("Evt", ["type", "data"])
-                asyncio.run_coroutine_threadsafe(
-                    queue.put(
-                        Evt(
-                            "progress",
-                            {
-                                "step": "generate_case",
-                                "current": i + 1,
-                                "total": total,
-                                "message": f"生成用例 {i + 1}/{total}",
-                            },
-                        )
-                    ),
-                    loop,
-                )
-            except Exception:
-                pass
+    def _gen_one(point):
+        return ctx.generator.generate(
+            point,
+            document_ids=document_ids,
+            project_id=ctx.project_id,
+            documents_text=documents_text,
+            exclude_document_ids=exclude_doc_ids,
+        )
+
+    def _gen_batch(batch_points):
+        return ctx.generator.generate_batch(
+            batch_points,
+            document_ids=document_ids,
+            project_id=ctx.project_id,
+            documents_text=documents_text,
+            exclude_document_ids=exclude_doc_ids,
+        )
+
+    def _persist_one(case_or_err) -> None:
+        nonlocal failed
+        if isinstance(case_or_err, Exception):
+            failed += 1
+            return
+        case = case_or_err
+        case.project_id = None
+        case.version_id = None
+        case.source = f"ai:batch:{ctx.config.chat_model}"
+        if task_id is not None:
+            case.task_id = task_id
+        case.batch_id = batch_id
         try:
-            # 从测试点 dict 构造 TestPoint 驱动 Generator.generate（字段非法时跳过）
-            # 字段映射：优先新结构 summary/suggested_type/suggested_design，
-            # 兼容旧结构 description/type_hint/design_hint（审阅面板历史数据）。
-            try:
-                case_type = CaseType(tp.get("suggested_type", tp.get("type_hint", "functional")))
-            except ValueError:
-                case_type = CaseType.FUNCTIONAL
-            try:
-                design = TestType(tp.get("suggested_design", tp.get("design_hint", "positive")))
-            except ValueError:
-                design = TestType.POSITIVE
-            point = TestPoint(
-                id=tp.get("id", f"tp-{len(case_ids) + failed + 1}"),
-                summary=tp.get("summary", tp.get("description", "")),
-                suggested_type=case_type,
-                suggested_design=design,
-                rationale=tp.get("rationale", "批量生成"),
-            )
-            case = ctx.generator.generate(
-                point,
-                document_ids=document_ids,
-                project_id=ctx.project_id,
-                documents_text=documents_text,
-                exclude_document_ids=exclude_doc_ids,
-            )
-            case.project_id = None
-            case.version_id = None
-            case.source = f"ai:batch:{ctx.config.chat_model}"
-            if task_id is not None:
-                case.task_id = task_id
-            case.batch_id = batch_id
             case_id = ctx.case_db.create_case(case)
             case_ids.append(case_id)
         except Exception:
             failed += 1
-            continue
+
+    def _notify_progress(summary: str) -> None:
+        done_count = len(case_ids) + failed
+        _emit_batch_progress(
+            ctx,
+            {
+                "step": "generate_case",
+                "stage": "generating",
+                "current": done_count,
+                "total": total,
+                "generated": len(case_ids),
+                "failed": failed,
+                "current_summary": summary,
+                "message": (
+                    f"已生成 {done_count}/{total} 条（成功 {len(case_ids)}，失败 {failed}）"
+                    if failed
+                    else f"已生成 {done_count}/{total} 条：{summary[:24]}"
+                ),
+            },
+        )
+
+    def _persist_and_notify(point, case_or_err):
+        _persist_one(case_or_err)
+        _notify_progress(point.summary)
+
+    if total == 1:
+        pt = points_to_gen[0]
+        try:
+            _persist_and_notify(pt, _gen_one(pt))
+        except Exception as e:
+            _persist_and_notify(pt, e)
+    elif total > 1 and _supports_generate_batch(ctx.generator):
+        batches = group_test_points(points_to_gen, batch_size=4, max_batch_size=5)
+        max_workers = min(4, len(batches))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            future_map = {pool.submit(_gen_batch, b): b for b in batches}
+            for fut in concurrent.futures.as_completed(future_map):
+                batch_pts = future_map[fut]
+                try:
+                    pairs = fut.result()
+                    for _, case_obj in pairs:
+                        _persist_one(case_obj)
+                except Exception:
+                    for _ in batch_pts:
+                        failed += 1
+                _notify_progress(batch_pts[-1].summary)
+    elif total > 1:
+        max_workers = min(4, total)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            future_map = {pool.submit(_gen_one, pt): pt for pt in points_to_gen}
+            for fut in concurrent.futures.as_completed(future_map):
+                pt = future_map[fut]
+                try:
+                    _persist_and_notify(pt, fut.result())
+                except Exception as e:
+                    _persist_and_notify(pt, e)
+
+    if total > 0:
+        _emit_batch_progress(
+            ctx,
+            {
+                "step": "validate_cases",
+                "stage": "validating",
+                "current": total,
+                "total": total,
+                "generated": len(case_ids),
+                "failed": failed,
+                "message": f"已生成 {len(case_ids)}/{total} 条，正在质量自检…",
+            },
+        )
 
     # 质量自检：批量生成后自动校验+修复（不合格用例重试生成 1 次，仍不合格标记 ai:invalid）
     from insight_aitest.modules.ai.agent.quality import validate_and_fix_cases
@@ -1356,7 +1470,7 @@ SKILLS: dict[str, SkillSpec] = {
         id="write_cases_batch",
         name="批量生成用例",
         description="为一批测试点逐条生成用例并落库（每条标记 batch_id/task_id/source=ai:batch）。单条失败不中断，记录 failed。通常接 extract_test_points。",
-        params_description='{"test_points": [{"id":"tp1","summary":"测试点描述","suggested_type":"functional|api|ui","suggested_design":"positive|negative|boundary|edge","rationale":"理由"}], "task_id": [可选，Agent task ID], "document_ids": [可选，需求文档ID列表]}',
+        params_description='{"test_points": [{"id":"tp1","summary":"测试点描述","suggested_type":"functional|performance","suggested_design":"positive|negative|boundary|edge","rationale":"理由"}], "task_id": [可选，Agent task ID], "document_ids": [可选，需求文档ID列表]}',
         execute=_write_cases_batch,
     ),
     "validate_and_fix_cases": SkillSpec(
