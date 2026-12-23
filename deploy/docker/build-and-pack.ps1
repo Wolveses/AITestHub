@@ -1,32 +1,56 @@
-﻿# 本地（Windows）构建并推送到本机 Docker 私服 + 可选打包 ~/.insight_eye 数据
+﻿# 本地（Windows）构建前后端两个 Docker 镜像并推送到私服 + 可选打包 ~/.insight_eye 数据
 # 用法示例：
 #   .\deploy\docker\build-and-pack.ps1 -RegistryHost 192.168.1.100:5000
 #   .\deploy\docker\build-and-pack.ps1 -RegistryHost 192.168.1.100:5000 -Tag v2.1.0 -SkipData
+#   .\deploy\docker\build-and-pack.ps1 -RegistryHost 192.168.1.100:5000 -Target frontend -SkipData
 
 param(
     [string]$RegistryHost = "localhost:5000",
     [string]$Tag = "latest",
+    [ValidateSet("all", "backend", "frontend")]
+    [string]$Target = "all",
     [switch]$SkipData
 )
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path "$PSScriptRoot\..\..").Path
 $OutDir = "$PSScriptRoot\output"
-$ImageRef = "$RegistryHost/insight-aitest`:$Tag"
 
-Write-Host "[1/3] 构建 Docker 镜像 (linux/amd64): $ImageRef ..." -ForegroundColor Cyan
+$Targets = @()
+if ($Target -eq "all" -or $Target -eq "backend") {
+    $Targets += @{
+        Name       = "backend"
+        Dockerfile = "deploy/docker/Dockerfile.backend"
+        ImageRef   = "$RegistryHost/insight-aitest-backend`:$Tag"
+    }
+}
+if ($Target -eq "all" -or $Target -eq "frontend") {
+    $Targets += @{
+        Name       = "frontend"
+        Dockerfile = "deploy/docker/Dockerfile.frontend"
+        ImageRef   = "$RegistryHost/insight-aitest-frontend`:$Tag"
+    }
+}
+
+Write-Host "[1/3] 构建 Docker 镜像 (linux/amd64)..." -ForegroundColor Cyan
 Push-Location $RepoRoot
 try {
-    docker buildx build --platform linux/amd64 -f deploy/docker/Dockerfile -t $ImageRef --load .
-    if ($LASTEXITCODE -ne 0) { throw "Docker 镜像构建失败" }
+    foreach ($item in $Targets) {
+        Write-Host "  -> 构建 $($item.Name): $($item.ImageRef)" -ForegroundColor Cyan
+        docker buildx build --platform linux/amd64 -f $item.Dockerfile -t $item.ImageRef --load .
+        if ($LASTEXITCODE -ne 0) { throw "Docker $($item.Name) 镜像构建失败" }
+    }
 } finally {
     Pop-Location
 }
 
-Write-Host "[2/3] 推送镜像到本机私服: $ImageRef ..." -ForegroundColor Cyan
-docker push $ImageRef
-if ($LASTEXITCODE -ne 0) {
-    throw "推送失败！请确认本机私服已启动 (deploy/docker/registry-compose.yml) 且 Docker Desktop 已配置 insecure-registries: [`"$RegistryHost`"]"
+Write-Host "[2/3] 推送镜像到私服 ($RegistryHost)..." -ForegroundColor Cyan
+foreach ($item in $Targets) {
+    Write-Host "  -> 推送 $($item.ImageRef)" -ForegroundColor Cyan
+    docker push $item.ImageRef
+    if ($LASTEXITCODE -ne 0) {
+        throw "推送 $($item.ImageRef) 失败！请确认本机私服已启动 (deploy/docker/registry-compose.yml) 且 Docker Desktop 已配置 insecure-registries: [`"$RegistryHost`"]"
+    }
 }
 
 if ($SkipData) {
